@@ -34,7 +34,7 @@ export type ProductData = {
 	reviews: Review[];
 	sources?: Partial<Record<Source, number>>; // how many items each source gave
 	badShare?: number; // % of 1-3★ among ALL store reviews read (we keep mostly the bad ones, so this is counted before trimming)
-	fixes?: Record<string, { status: FixStatus; at?: string; version?: string }>; // theme id → fix (owner only)
+	fixes?: Record<string, { status: FixStatus; at?: string; version?: string; base?: number }>; // base: share (0-1) of the reviews asking for it when it was marked done // theme id → fix (owner only)
 };
 export type Analysis = {
 	id: string;
@@ -51,6 +51,8 @@ export type Analysis = {
 	cached?: boolean; // copied from the database (no AI cost, not counted in the daily limit)
 	ideas?: Idea[]; // opportunities found in the main product's complaints
 	watch?: { since: string; counts: Record<string, number>; lastDigest?: string };
+	intent?: 'idea'; // made to explore a market before building (no product yet)
+	market?: string; // what was typed in idea mode ("habit tracker")
 	tr?: Record<string, { labels: Record<string, string>; texts: Record<string, { title: string; text: string }> }>; // translations per language, made once
 	insights?: Record<string, Insight>;
 	how?: Record<string, How>; // per topic|lang: how the similar product with fewer complaints handles it // per complaint topic: the full analysis, made on first open // weekly email: complaint counts at the last email (key: product index|theme id)
@@ -80,7 +82,11 @@ export type Idea = {
 
 /** Database row (no reviews), for the TrustMRR-style tables. */
 export type DbStats = { reviews: number; complaintRate: number | null; topComplaint: { label: string; share: number } | null };
-export type DbRow = { slug: string; app: StoreApp; owner: boolean; score: number | null; updatedAt: string; stats: DbStats; competitors: { slug: string; name: string; icon: string }[]; locked?: boolean };
+export type DbRow = { slug: string; app: StoreApp; owner: boolean; score: number | null; updatedAt: string; stats: DbStats; competitors: { slug: string; name: string; icon: string }[]; locked?: boolean; verified?: boolean; founder?: boolean; bd?: BdSummary | null };
+/** The few breakdown facts the database table shows. */
+export type BdSummary = { installs: string | null; ratings: number | null; grossing: number | null; grossingGenre: string | null; revenue: boolean; tools: string[]; channels: string[]; model: 'paid' | 'iap' | 'free' | null };
+/** Proof that someone runs this product: the domain comes from its official store listing, never from what was typed. */
+export type Verified = { ws: string; at: string; method: 'email' | 'meta' | 'dns'; domain: string };
 
 /** The full analysis of one thing users want (made by AI from its reviews, cached). */
 export type Insight = { mean: string[]; todo: string; why: string; whyNow: string; who: string; pitch: string; at: string };

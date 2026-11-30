@@ -113,13 +113,21 @@ async function iosSearch(name: string, domain?: string): Promise<string | undefi
 	const hits = await searchApps(name, CC).catch(() => []);
 	const n = norm(name);
 	const d = domain ? norm(domain.split('.')[0]) : '';
-	return hits.find((h: any) => norm(h.name).startsWith(n) || (d && norm(h.seller).includes(d)))?.id;
+	const ok = hits.filter((h: any) => norm(h.name).startsWith(n) || (d && norm(h.seller).includes(d)));
+	if (ok.length < 2) return ok[0]?.id;
+	// the exact name first ("Evernote" or "Evernote - Notes Organizer", not "Evernote Scannable")
+	const exact = ok.find((h: any) => norm(String(h.name).split(/\s[-–—|:]\s|:\s/)[0]) === n);
+	if (exact) return exact.id;
+	// several apps start with that name ("Tasty", "Tasty Travels"): the most rated one is the one people mean
+	const { searchMarket } = await import('./appstore.ts');
+	const counts = new Map<string, number>((await searchMarket(name, CC).catch(() => [])).map((h: { id: string; count: number }) => [h.id, h.count]));
+	return [...ok].sort((x: any, y: any) => (counts.get(y.id) ?? 0) - (counts.get(x.id) ?? 0))[0]?.id;
 }
 
 type Ids = { name?: string; domain?: string; iosId?: string; playId?: string };
 
 /** Build a product from what we know (store ids, domain, name), filling the gaps by search. */
-async function resolveFrom(ids: Ids): Promise<StoreApp | null> {
+export async function resolveFrom(ids: Ids): Promise<StoreApp | null> {
 	let { name, domain, iosId, playId } = ids;
 	const ios = iosId ? await lookup(iosId, CC).catch(() => null) : null;
 	const play = playId ? await playApp(playId) : null;
@@ -181,12 +189,63 @@ export async function resolveProduct(input: string): Promise<StoreApp | null> {
 	return resolveFrom({ name: raw });
 }
 
+/** No product yet, just a kind of app ("habit tracker"): the most rated app of that market, so its 3 competitors make the market. */
+export async function resolveMarket(term: string): Promise<StoreApp | null> {
+	return (await resolveMarketApps(term))[0] ?? null;
+}
+
+/** The apps of a niche, as precise as what was typed ("football workout app" → football training apps, not ESPN).
+ *  The first one leads; the others are used as its competitors so the market stays the same niche. */
+export async function resolveMarketApps(term: string): Promise<StoreApp[]> {
+	const q = term.trim().slice(0, 140);
+	const j = await claude(
+		`Someone wants to build this exact kind of app: "${q}".\n` +
+			`Name 6 real apps on the App Store or Google Play that do EXACTLY this job, for this exact niche and audience. Be as specific as the request: precision beats popularity. Small or niche apps are fine. Never a big general app that only touches the topic (for "football workout app": football training and drills apps, never ESPN, OneFootball or a score app). Most relevant first.\n` +
+			`Answer ONLY JSON: {"apps":["<name>", "..."]}`,
+		300
+	);
+	const names: string[] = (Array.isArray(j?.apps) ? j.apps : []).slice(0, 6).map(String);
+	const found = (await Promise.all(names.map((name) => resolveFrom({ name }).catch(() => null)))).filter((a): a is StoreApp => Boolean(a));
+	const seen = new Set<string>();
+	const apps = found.filter((a) => !seen.has(norm(a.name)) && seen.add(norm(a.name))).slice(0, 4);
+	if (apps.length) return apps;
+	// no AI answer: the most rated app of the store search
+	const { searchMarket } = await import('./appstore.ts');
+	const hits = await searchMarket(q, CC).catch(() => []);
+	const top = hits.find((h: { count: number }) => h.count > 0) ?? hits[0];
+	const one = top ? await resolveFrom({ iosId: top.id }) : null;
+	return one ? [one] : [];
+}
+
+/** Web hosts where a domain proves nothing about who runs an app. */
+const SHARED_HOSTS = /(^|\.)(apple\.com|google\.com|notion\.site|github\.io|linktr\.ee|wixsite\.com|carrd\.co|facebook\.com|instagram\.com|twitter\.com|x\.com|linkedin\.com|bit\.ly|blogspot\.com|wordpress\.com|webflow\.io|framer\.website|vercel\.app|netlify\.app|tiktok\.com|youtube\.com)$/i;
+const hostOf = (u?: string | null) => {
+	try {
+		return u ? new URL(/^https?:\/\//.test(u) ? u : `https://${u}`).hostname.toLowerCase().replace(/^www\./, '') : '';
+	} catch {
+		return '';
+	}
+};
+/** The domain written by the company on its official store page (Google Play developer website, App Store seller website).
+ *  Only that domain can prove who runs an app. A website without an app is its own domain. Null: nothing can be proved. */
+export async function officialDomain(app: StoreApp): Promise<string | null> {
+	const found: string[] = [];
+	if (app.playId) found.push(hostOf((await playApp(app.playId))?.developerWebsite));
+	if (app.iosId) {
+		const j = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(app.iosId)}&country=${CC}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+		found.push(hostOf(j?.results?.[0]?.sellerUrl));
+	}
+	if (!app.playId && !app.iosId) found.push(hostOf(app.domain)); // a website: the product is the domain
+	return found.find((d) => d && !SHARED_HOSTS.test(d)) ?? null;
+}
+
 // ---------- 2. three competitors ----------
 async function findCompetitors(p: StoreApp, hint?: StoreApp[]): Promise<StoreApp[]> {
-	// the database already knows this product: keep the same competitors (stable results)
-	if (hint?.length) return hint.slice(0, 3);
+	// the database already knows this product (or the niche gave them): keep those first, fill the rest
+	if (hint && hint.length >= 3) return hint.slice(0, 3);
 	const out: StoreApp[] = [];
 	const seen = new Set([norm(p.name)]);
+	for (const h of hint ?? []) if (!seen.has(norm(h.name))) (out.push(h), seen.add(norm(h.name)));
 	const sameKind = (a: StoreApp) => !p.genre || p.genre === 'Website' || !a.genre || a.genre === 'Website' || a.genre === p.genre;
 	const add = (a: StoreApp | null, strict: boolean) => {
 		if (!a || seen.has(norm(a.name)) || out.length >= 3) return;
@@ -203,12 +262,15 @@ async function findCompetitors(p: StoreApp, hint?: StoreApp[]): Promise<StoreApp
 			500,
 			env.ANTHROPIC_MODEL || 'claude-sonnet-5-5'
 		)) ?? [];
-	const found: StoreApp[] = [];
-	for (const c of list.slice(0, 5)) {
-		if (!c?.name) continue;
-		const a = await resolveFrom({ name: String(c.name), domain: c.domain ? String(c.domain).replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : undefined }).catch(() => null);
-		if (a) found.push(a);
-	}
+	// the candidates are looked up at the same time (in Claude's order): seconds instead of one after another
+	const found: StoreApp[] = (
+		await Promise.all(
+			list
+				.slice(0, 5)
+				.filter((c) => c?.name)
+				.map((c) => resolveFrom({ name: String(c.name), domain: c.domain ? String(c.domain).replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : undefined }).catch(() => null))
+		)
+	).filter((a): a is StoreApp => Boolean(a));
 	for (const a of found) add(a, true); // same category first
 	// then similar apps on Google Play (same kind by construction), and only then the rest of Claude's list
 	// without Claude: similar apps on Google Play (same kind by construction)
@@ -233,17 +295,23 @@ async function fromAppStore(p: StoreApp, quick = false): Promise<Review[]> {
 	const out = new Map<string, Review>();
 	await Promise.all(
 		(quick ? APPSTORE_COUNTRIES.slice(0, 2) : APPSTORE_COUNTRIES).map(async (cc) => {
-			for (let page = 1; page <= (quick ? 1 : APPSTORE_PAGES); page++) {
-				const j = await fetch(`https://itunes.apple.com/${cc}/rss/customerreviews/page=${page}/id=${p.iosId}/sortby=mostrecent/json`, { signal: AbortSignal.timeout(8000), headers: { 'user-agent': UA } })
+			// pages in 2 waves of 5 at the same time (an empty page ends the country)
+			const pages = quick ? [[1]] : [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10].slice(0, Math.max(0, APPSTORE_PAGES - 5))];
+			for (const wave of pages) {
+				const got = await Promise.all(wave.map((page) => fetch(`https://itunes.apple.com/${cc}/rss/customerreviews/page=${page}/id=${p.iosId}/sortby=mostrecent/json`, { signal: AbortSignal.timeout(8000), headers: { 'user-agent': UA } })
 					.then((r) => (r.ok ? r.json() : null))
-					.catch(() => null);
-				const raw = j?.feed?.entry;
-				const entries = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter((e: any) => e['im:rating']);
-				if (!entries.length) break;
-				for (const e of entries) {
-					const id = `as:${e.id?.label ?? ''}`;
-					if (!out.has(id)) out.set(id, { id, source: 'appstore', stars: Number(e['im:rating']?.label ?? 0), title: e.title?.label ?? '', text: String(e.content?.label ?? '').slice(0, 800), date: String(e.updated?.label ?? '').slice(0, 10), version: e['im:version']?.label ?? '', url: p.url });
+					.catch(() => null)));
+				let empty = false;
+				for (const j of got) {
+					const raw = j?.feed?.entry;
+					const entries = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter((e: any) => e['im:rating']);
+					if (!entries.length) empty = true;
+					for (const e of entries) {
+						const id = `as:${e.id?.label ?? ''}`;
+						if (!out.has(id)) out.set(id, { id, source: 'appstore', stars: Number(e['im:rating']?.label ?? 0), title: e.title?.label ?? '', text: String(e.content?.label ?? '').slice(0, 800), date: String(e.updated?.label ?? '').slice(0, 10), version: e['im:version']?.label ?? '', url: p.url });
+					}
 				}
+				if (empty) break;
 			}
 		})
 	);
@@ -275,6 +343,7 @@ async function redditAuth(): Promise<string | null> {
 // Reddit allows few requests without an app: one every 3 s, and a 15-minute pause after a 429.
 let redditPausedUntil = 0;
 let redditNext = 0;
+// OFF (not used by any source): Reddit's data terms need a commercial licence. Add it back through the official API later.
 async function fromReddit(p: StoreApp): Promise<Review[]> {
 	if (Date.now() < redditPausedUntil) return [];
 	const wait = Math.max(0, redditNext - Date.now());
@@ -396,7 +465,9 @@ const line = (i: number, r: Review) => `${i}|${r.stars ? r.stars + '★' : r.sou
 const sampleOf = (products: ProductData[], per: number) =>
 	products.flatMap((p) => [...p.reviews.filter((r) => !r.stars || r.stars <= 3).slice(0, Math.round(per * 0.85)), ...p.reviews.filter((r) => r.stars >= 4).slice(0, Math.round(per * 0.15))]);
 
+export const timings: Record<string, number> = {};
 async function groupThemes(products: ProductData[]): Promise<Theme[]> {
+	const t0 = Date.now();
 	const all = products.flatMap((p) => p.reviews);
 	const sample = sampleOf(products, 70);
 	// the main model for this one call: it decides how useful the whole report is
@@ -417,8 +488,11 @@ async function groupThemes(products: ProductData[]): Promise<Theme[]> {
 		const theme: Theme = { id: slugify(String(t.label)) || `t${themes.length}`, type, label: String(t.label).slice(0, 60), kind: type === 'complaint' ? ((KINDS.includes(t.kind) ? t.kind : 'other') as Theme['kind']) : undefined };
 		if (!themes.some((x) => x.id === theme.id)) themes.push(theme);
 	}
+	timings.themes = (Date.now() - t0) / 1000;
 	if (themes.length) {
+		const t1 = Date.now();
 		await assignThemes(themes, all);
+		timings.assign = (Date.now() - t1) / 1000;
 		if (all.some((r) => r.theme)) return themes;
 	}
 	return (fallbackUsed = true), keywordThemes(all);
@@ -481,21 +555,57 @@ async function assignThemes(themes: Theme[], items: Review[]) {
 			if (r && t && !(r.stars >= 4 && t.type === 'complaint') && !(r.stars && r.stars <= 2 && t.type === 'praise')) r.theme = t.id;
 		}
 	};
-	for (let k = 0; k < chunks.length; k += 8) await Promise.all(chunks.slice(k, k + 8).map(run));
+	await Promise.all(chunks.map(run)); // all chunks at once (12 at most): one wait instead of two
 }
 
 // ---------- the whole thing ----------
-export async function analyze(input: string, resolved?: StoreApp | null, competitorHint?: StoreApp[]): Promise<Analysis> {
+/** Live steps of an analysis, so the scan screen can show what is really happening. */
+export type ScanMini = { name: string; icon: string; genre: string; rating: number; count: number };
+export type ScanEvent =
+	| { stage: 'product'; app: ScanMini }
+	| { stage: 'competitors'; competitors: ScanMini[] }
+	| { stage: 'read'; index: number; kept: number; sources: Partial<Record<Source, number>>; badShare?: number; samples: { text: string; stars: number; source: string }[] }
+	| { stage: 'group'; total: number }
+	| { stage: 'themes'; labels: { label: string; kind?: string; n: number }[] };
+const mini = (a: StoreApp): ScanMini => ({ name: a.name, icon: a.icon, genre: a.genre, rating: a.rating, count: a.count });
+
+export async function analyze(input: string, resolved?: StoreApp | null, competitorHint?: StoreApp[], progress?: (e: ScanEvent) => void): Promise<Analysis> {
+	const emit = (e: ScanEvent) => {
+		try {
+			progress?.(e);
+		} catch {}
+	};
 	const app = resolved ?? (await resolveProduct(input));
 	if (!app) throw new Error('We could not find this product. Try its website, its App Store link or its Google Play link.');
+	emit({ stage: 'product', app: mini(app) });
+	const read = async (a: StoreApp, i: number) => {
+			const got = await fetchAll(a, false, i === 0 ? 600 : 200);
+			const samples = got.reviews
+				.filter((r) => r.text.length > 50 && (!r.stars || r.stars <= 3))
+				.slice(0, 6)
+				.map((r) => ({ text: r.text.replace(/\s+/g, ' ').slice(0, 140), stars: r.stars, source: r.source ?? 'appstore' }));
+			emit({ stage: 'read', index: i, kept: got.reviews.length, sources: got.sources, badShare: got.badShare, samples });
+			return { app: a, ...got } as ProductData;
+	};
+	// the product's own reviews are read while its competitors are being found
+	const mainP = read(app, 0);
+	mainP.catch(() => null); // if finding competitors fails first, this must not crash the server
 	const comps = await findCompetitors(app, competitorHint);
-	const products: ProductData[] = await Promise.all([app, ...comps].map(async (a, i) => ({ app: a, ...(await fetchAll(a, false, i === 0 ? 600 : 200)) })));
-	if (!products[0].reviews.length) throw new Error(`We found ${app.name}, but it has no app on the App Store or Google Play and almost no mentions on Hacker News or GitHub, so there are no reviews to read yet. Undercut works best for products with an app; websites without one are coming.`);
+	emit({ stage: 'competitors', competitors: comps.map(mini) });
+	let products: ProductData[] = await Promise.all([mainP, ...comps.map((c, k) => read(c, k + 1))]);
+	// an app with few or no reviews is not a problem: the others are read and the report is made anyway.
+	// In a market search, the app with the most reviews leads it (the first app found may have none).
+	if (!products.some((p) => p.reviews.length)) throw new Error(`We found ${app.name} and similar apps, but none of them has reviews to read yet on the App Store or Google Play.`);
+	if (competitorHint?.length && !products[0].reviews.length) {
+		const lead = products.reduce((b, p, i) => (p.reviews.length > products[b].reviews.length ? i : b), 0);
+		products = [products[lead], ...products.filter((_, i) => i !== lead)];
+	}
 	aiError = '';
 	fallbackUsed = false;
+	emit({ stage: 'group', total: products.reduce((s, p) => s + p.reviews.length, 0) });
 	const themes = await groupThemes(products);
 	const now = new Date().toISOString();
-	return { id: `${slugify(app.name)}-${Date.now().toString(36)}`, input, createdAt: now, refreshedAt: now, themes, main: products[0], competitors: products.slice(1), themeNote: fallbackUsed ? aiError || 'AI grouping failed' : undefined };
+	return { id: `${slugify(products[0].app.name)}-${Date.now().toString(36)}`, input, createdAt: now, refreshedAt: now, themes, main: products[0], competitors: products.slice(1), themeNote: fallbackUsed ? aiError || 'AI grouping failed' : undefined };
 }
 
 /** Refresh: new items only, same themes. */

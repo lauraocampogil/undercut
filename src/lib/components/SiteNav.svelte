@@ -8,7 +8,6 @@
 	const links = $derived([
 		['top', t.top],
 		['how', t.how],
-		['founders', t.founders],
 		['pricing', t.pricing]
 	]);
 
@@ -65,6 +64,9 @@
 			{#each links as [id, label]}
 				<a bind:this={linkEls[id]} href="/#{id}" class="navlink relative px-4 py-2 text-sm transition-colors duration-300 {active === id ? 'text-white' : 'text-ink-2 hover:text-ink'}">{label}</a>
 			{/each}
+			{#each [['/launches', t.launches]] as [href, label]}
+				<a {href} class="navlink relative px-4 py-2 text-sm text-ink-2 transition-colors duration-300 hover:text-ink">{label}</a>
+			{/each}
 		</div>
 
 		<div class="flex items-center gap-2 text-sm">
@@ -97,6 +99,7 @@
 			{#each links as [id, label], i}
 				<a href="/#{id}" onclick={() => (menu = false)} class="menu-item block rounded-2xl px-4 py-3 text-lg hover:bg-[#fafaf8]" style="--d:{i * 60}ms">{label}</a>
 			{/each}
+			<a href="/launches" class="menu-item block rounded-2xl px-4 py-3 text-lg hover:bg-[#fafaf8]">{t.launches}</a>
 			<div class="mt-2 flex items-center gap-1 px-4 pb-2 text-xs">
 				{#each LANGS as l}<a href="?lang={l}" class="rounded-full px-2.5 py-1 uppercase {l === lang ? 'bg-ink text-white' : 'border border-line text-muted'}">{l}</a>{/each}
 			</div>

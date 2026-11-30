@@ -84,3 +84,32 @@ export async function isFounder(email?: string | null) {
 	const { tierOf } = await import('./beta-invite.ts');
 	return (await tierOf(email).catch(() => null)) === 'founder';
 }
+
+/** Keep the Stripe customer's email (receipts, invoices) the same as the login email. */
+export async function updateCustomerEmail(customerId: string, email: string) {
+	if (!env.STRIPE_SECRET_KEY) return;
+	await stripe('POST', `customers/${encodeURIComponent(customerId)}`, { email });
+}
+
+/** What the subscription page shows: status, next renewal or end, and the card. Null when there is no subscription. */
+export async function subscriptionInfo() {
+	const b = getBilling();
+	if (!b.subscriptionId || !env.STRIPE_SECRET_KEY) return null;
+	try {
+		const sub = await stripe('GET', `subscriptions/${encodeURIComponent(b.subscriptionId)}`, { 'expand[]': 'default_payment_method' });
+		const item = sub.items?.data?.[0];
+		const end = item?.current_period_end ?? sub.current_period_end;
+		const card = sub.default_payment_method?.card;
+		return {
+			status: String(sub.status) as 'active' | 'trialing' | 'past_due' | 'canceled' | string,
+			renews: end ? new Date(end * 1000).toISOString() : null,
+			cancelsAt: sub.cancel_at_period_end && end ? new Date(end * 1000).toISOString() : sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : null,
+			trialEnd: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
+			amount: item?.price?.unit_amount != null ? item.price.unit_amount / 100 : null,
+			card: card ? { brand: String(card.brand), last4: String(card.last4) } : null
+		};
+	} catch (e) {
+		console.warn('[billing info]', (e as Error).message);
+		return null;
+	}
+}

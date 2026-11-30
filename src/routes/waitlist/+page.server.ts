@@ -5,7 +5,7 @@ import { WAIT } from '#lib/waitlist-i18n.ts';
 import { byRefCode, early, join, placeOf, MOVE_UP } from '#lib/server/waitlist.ts';
 import { failedAttempt, tooManyAttempts } from '#lib/server/auth.ts';
 import { sendEmail } from '#lib/server/email.ts';
-import { sendConfirm } from '#lib/server/beta-invite.ts';
+import { sendConfirm, seatsLeft } from '#lib/server/beta-invite.ts';
 
 const COOKIE = 'uc_wait';
 const siteBase = (origin: string) => (env.SITE_URL || origin).replace(/\/$/, '');
@@ -15,11 +15,11 @@ export const load = async ({ url, cookies, request }) => {
 	const lang = pickLang(url, cookies.get('lang'), request.headers.get('accept-language'));
 	if (url.searchParams.get('lang')) cookies.set('lang', lang, { path: '/', maxAge: 365 * 864e2, httpOnly: false, sameSite: 'lax' });
 	const ref = url.searchParams.get('ref') ?? '';
-	const inviter = ref ? await byRefCode(ref).catch(() => null) : null;
 	const mine = cookies.get(COOKIE);
-	const me = mine ? await placeOf(mine).catch(() => null) : null;
-	const total = (await early().catch(() => [])).length;
-	return { email: (url.searchParams.get('email') ?? '').slice(0, 160), lang, ref: inviter ? ref : '', inviter: inviter?.row.name.split(' ')[0] ?? '', me, total, base: siteBase(url.origin), moveUp: MOVE_UP };
+	const { doors } = await import('#lib/server/doors.ts');
+	const [inviter, me, list, d, seats] = await Promise.all([ref ? byRefCode(ref).catch(() => null) : null, mine ? placeOf(mine).catch(() => null) : null, early().catch(() => []), doors().catch(() => null), seatsLeft().catch(() => null)]);
+	const total = list.length;
+	return { doors: d ? { open: d.open, given: d.given, seats: d.seats, closesAt: d.closesAt, next: d.next } : null, seats, email: (url.searchParams.get('email') ?? '').slice(0, 160), lang, ref: inviter ? ref : '', inviter: inviter?.row.name.split(' ')[0] ?? '', me, total, base: siteBase(url.origin), moveUp: MOVE_UP };
 };
 
 const pick = (f: FormData, k: string, allowed: string[]) => {

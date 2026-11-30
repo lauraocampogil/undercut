@@ -6,7 +6,7 @@ export const GET = async () => {
 	const rows = await listProducts().catch(() => []);
 	const urls = [
 		{ loc: `${base}/`, mod: new Date().toISOString().slice(0, 10) },
-		{ loc: `${base}/waitlist`, mod: new Date().toISOString().slice(0, 10) },
+		{ loc: `${base}/launches`, mod: new Date().toISOString().slice(0, 10) },
 		{ loc: `${base}/privacy` },
 		{ loc: `${base}/terms` },
 		...rows.map((r) => ({ loc: `${base}/p/${r.slug}`, mod: r.updatedAt.slice(0, 10) }))

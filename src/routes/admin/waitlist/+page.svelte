@@ -29,6 +29,29 @@
 		</div>
 	</header>
 
+	<!-- doors open: let the next people in line in -->
+	<section class="flex flex-col gap-4 rounded-[24px] bg-ink p-6 text-white">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div>
+				<p class="text-xs text-white/60">Doors · round {data.doors.round}</p>
+				<p class="text-xl font-medium">{data.doors.open ? `Open: ${data.doors.given} of ${data.doors.seats} seats given · closes ${data.doors.closesAt?.slice(0, 10)}` : `Closed${data.doors.next ? ` · next opening ${data.doors.next}` : ''}`}</p>
+			</div>
+			{#if data.doors.open}<form method="POST" action="?/closeDoors"><button class="rounded-full bg-white/10 px-4 py-2 text-sm">Close the doors now</button></form>{/if}
+		</div>
+		{#if !data.doors.open}
+			<form method="POST" action="?/openDoors" class="flex flex-wrap items-end gap-3" onsubmit={(e) => { if (!confirm('Send the access email to the next people in line now?')) e.preventDefault(); }}>
+				<label class="flex flex-col gap-1 text-xs text-white/60">Seats<input name="seats" type="number" value="60" min="1" class="w-24 rounded-xl bg-white px-3 py-2 text-sm text-black" /></label>
+				<label class="flex flex-col gap-1 text-xs text-white/60">Days open<input name="days" type="number" value="7" min="1" class="w-24 rounded-xl bg-white px-3 py-2 text-sm text-black" /></label>
+				<button class="rounded-full bg-[#ffd76a] px-5 py-2.5 text-sm font-medium text-black">Open the doors</button>
+			</form>
+			<form method="POST" action="?/nextOpening" class="flex flex-wrap items-end gap-3">
+				<label class="flex flex-col gap-1 text-xs text-white/60">Next opening (shown on the site)<input name="next" type="date" value={data.doors.next ?? ''} class="rounded-xl bg-white px-3 py-2 text-sm text-black" /></label>
+				<button class="rounded-full bg-white/10 px-4 py-2 text-sm">Save</button>
+			</form>
+		{/if}
+		{#if form && 'opened' in form}<p class="text-sm text-[#7cf29a]">✓ Access sent to {form.opened} people.</p>{/if}
+	</section>
+
 	<section class="card flex flex-wrap items-center justify-between gap-4 p-6">
 		<div>
 			<p class="font-medium">Seats · {data.freeTaken} of {data.seatsFree} free · {data.founderTaken} of {data.seats} at €29</p>

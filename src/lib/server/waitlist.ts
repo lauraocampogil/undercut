@@ -27,6 +27,7 @@ export type Answers = {
 	tier?: 'free' | 'founder' | 'regular'; // their seat, given when they confirm their email
 	confirmed?: string;
 	unsubscribed?: string; // asked to get no more emails
+	round?: number; // the opening that let them in
 };
 export const MOVE_UP = 5; // places gained per friend who joins
 
@@ -37,7 +38,13 @@ const parse = (r: WaitRow): Partial<Answers> => {
 		return {};
 	}
 };
-export const early = async () => (await listWaitlist()).filter((r) => r.kind === 'early').map((r) => ({ row: r, a: parse(r) }));
+// one page asks for the list several times: read it once per few seconds (writes clear it)
+let earlyMemo: { at: number; v: Promise<WaitRow[]> } | null = null;
+export const forgetEarly = () => (earlyMemo = null);
+export const early = async () => {
+	if (!earlyMemo || Date.now() - earlyMemo.at > 3000) earlyMemo = { at: Date.now(), v: listWaitlist().catch((e) => ((earlyMemo = null), Promise.reject(e))) };
+	return (await earlyMemo.v).filter((r) => r.kind === 'early').map((r) => ({ row: r, a: parse(r) }));
+};
 
 /** Place in line: order of arrival, minus MOVE_UP places for every friend who joined with your link. */
 export async function placeOf(email: string) {
@@ -56,7 +63,9 @@ export async function join(email: string, name: string, a: Omit<Answers, 'refCod
 	const old = (await early()).find((x) => x.row.email === e);
 	const refCode = old?.a.refCode || randomBytes(4).toString('hex');
 	const answers: Answers = { ...a, ref: old?.a.ref || (a.ref !== refCode ? a.ref : ''), refCode, tier: old?.a.tier, confirmed: old?.a.confirmed };
+	forgetEarly();
 	await joinWaitlist({ email: e, name, agency: a.role.slice(0, 120), kind: 'early', website: a.building.slice(0, 300), note: JSON.stringify(answers) });
+	forgetEarly();
 	return placeOf(e);
 }
 
@@ -64,6 +73,7 @@ export const byRefCode = async (code: string) => (await early()).find((x) => x.a
 
 /** Remove someone (test entries, spam, or a person who asks). */
 export async function removeFromWaitlist(email: string) {
+	forgetEarly();
 	if (dbOn()) return void (await db.remove('waitlist', { email: `eq.${email}` }));
 	const f = joinPath(process.cwd(), '.data', 'waitlist.json');
 	if (existsSync(f)) writeFileSync(f, JSON.stringify(JSON.parse(readFileSync(f, 'utf8')).filter((r: WaitRow) => r.email !== email), null, 2));
@@ -71,6 +81,7 @@ export async function removeFromWaitlist(email: string) {
 
 /** Change someone's answers (their seat, the confirmation date). */
 export async function setAnswers(email: string, a: Partial<Answers>) {
+	forgetEarly();
 	const note = JSON.stringify(a);
 	if (dbOn()) return void (await db.update('waitlist', { email: `eq.${email}` }, { note }));
 	const f = joinPath(process.cwd(), '.data', 'waitlist.json');

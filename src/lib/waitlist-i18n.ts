@@ -13,9 +13,9 @@ export type WaitDict = {
 };
 
 const en: WaitDict = {
-	title: 'Get early access to Undercut',
-	sub: 'Undercut reads thousands of public reviews and shows what users hate about any app, website or SaaS, next to its competitors. Join the list and tell us what you need: your answers decide what we build first.',
-	perks: ['The first 20 use it free for life, the next 30 get a free month then €29/month instead of €49', 'Your feature requests go first', 'Early access before everyone else'],
+	title: 'Join the list for the next opening',
+	sub: 'Undercut takes apart the apps that work: why they work, how they make money, what they do on social media, and the gap their bad reviews leave. Plus a marketing plan for your own app. It opens in rounds of 60 people: join the list and tell us what you build.',
+	perks: ['Undercut opens in rounds of 60 people, €49/month', 'Your feature requests go first', 'Early access before everyone else'],
 	steps: ['You', 'What you build', 'How you do it today', 'What you need'],
 	email: 'Email', name: 'First name', next: 'Continue', back: 'Back', send: 'Join the waitlist', sending: 'Joining…', required: 'Required',
 	role: 'What describes you best?',
@@ -35,18 +35,18 @@ const en: WaitDict = {
 	sources: 'Which sources matter most to you?',
 	sourceList: [['appstore', 'App Store'], ['googleplay', 'Google Play'], ['reddit', 'Reddit'], ['g2', 'G2 / Capterra'], ['trustpilot', 'Trustpilot'], ['hn', 'Hacker News'], ['github', 'GitHub issues'], ['x', 'X / Twitter'], ['producthunt', 'Product Hunt'], ['youtube', 'YouTube comments']],
 	feature: 'If Undercut did one thing perfectly for you, what would it be?', featurePh: 'Weekly alert when a competitor gets bad reviews, export to Notion…',
-	pay: 'Would you pay €49 a month for the full database?',
+	pay: 'Would you pay €49/month for Undercut?',
 	pays: [['yes', 'Yes, today'], ['yes-if', 'Yes, if it did what I wrote above'], ['lower', 'Only at a lower price'], ['team', 'My company would pay'], ['no', 'No']],
 	price: 'What price would feel fair to you?', pricePh: '€… / month',
 	other: 'Anything else we should know?', otherPh: 'Optional',
-	progress: '{n} of {max} answers. We open Undercut when we reach {max}.', founder: 'The first 20 who confirm their email use Undercut free for life. The next 30 get the first month free, then €29/month instead of €49.', regular: 'The first 20 who confirm use it free for life, the next 30 get a free month then €29/month. After that: €49/month.',
-	doneTitle: 'You’re on the list', place: 'Your place', of: 'of', moveUp: 'Move up 5 places for every friend who joins with your link.', copy: 'Copy my link', copied: 'Copied', friends: 'friends joined with your link', tryNow: 'Try a free analysis now', privacy: 'We only use your email to tell you when you’re in. No spam, unsubscribe anytime.', beta: 'Check your email and click “Confirm my email”: your seat is given when you confirm, and you go straight to your account.'
+	progress: '{n} of {max} answers. We open Undercut when we reach {max}.', founder: 'When the doors open, the next people in line get their access by email. Invite friends to move up.', regular: 'Undercut opens in rounds of 60 people at €49/month. When the doors open, the next people in line get their access by email.',
+	doneTitle: 'You’re on the list', place: 'Your place', of: 'of', moveUp: 'Move up 5 places for every friend who joins with your link.', copy: 'Copy my link', copied: 'Copied', friends: 'friends joined with your link', tryNow: 'Try a free analysis now', privacy: 'We only use your email to tell you when you’re in. No spam, unsubscribe anytime.', beta: 'Open your email and click “Confirm my email” to keep your place. You get your access when the doors open.'
 };
 
 const fr: WaitDict = {
-	title: 'Accédez à Undercut en avant-première',
-	sub: 'Undercut lit des milliers d’avis publics et montre ce que les utilisateurs détestent dans n’importe quelle app, site ou SaaS, à côté de ses concurrents. Inscrivez-vous et dites-nous ce dont vous avez besoin : vos réponses décident de ce qu’on construit en premier.',
-	perks: ['Les 20 premiers l’utilisent gratuitement à vie, les 30 suivants ont un mois offert puis 29 €/mois au lieu de 49 €', 'Vos demandes passent en premier', 'Accès avant tout le monde'],
+	title: 'Rejoignez la liste pour la prochaine ouverture',
+	sub: 'Undercut décortique les apps qui marchent : pourquoi elles marchent, comment elles gagnent de l’argent, ce qu’elles font sur les réseaux, et le trou que laissent leurs avis négatifs. Plus un plan marketing pour votre app. Il ouvre par vagues de 60 personnes : rejoignez la liste et dites-nous ce que vous construisez.',
+	perks: ['Undercut ouvre par vagues de 60 personnes, 49 €/mois', 'Vos demandes passent en premier', 'Accès avant tout le monde'],
 	steps: ['Vous', 'Votre produit', 'Aujourd’hui', 'Vos besoins'],
 	email: 'Email', name: 'Prénom', next: 'Continuer', back: 'Retour', send: 'Rejoindre la liste', sending: 'Inscription…', required: 'Obligatoire',
 	role: 'Qu’est-ce qui vous décrit le mieux ?',
@@ -66,18 +66,18 @@ const fr: WaitDict = {
 	sources: 'Quelles sources comptent le plus pour vous ?',
 	sourceList: [['appstore', 'App Store'], ['googleplay', 'Google Play'], ['reddit', 'Reddit'], ['g2', 'G2 / Capterra'], ['trustpilot', 'Trustpilot'], ['hn', 'Hacker News'], ['github', 'Issues GitHub'], ['x', 'X / Twitter'], ['producthunt', 'Product Hunt'], ['youtube', 'Commentaires YouTube']],
 	feature: 'Si Undercut faisait une seule chose parfaitement pour vous, ce serait quoi ?', featurePh: 'Alerte hebdo quand un concurrent reçoit de mauvais avis, export Notion…',
-	pay: 'Paieriez-vous 49 € par mois pour la base complète ?',
+	pay: 'Paieriez-vous 49 €/mois pour Undercut ?',
 	pays: [['yes', 'Oui, dès aujourd’hui'], ['yes-if', 'Oui, si elle faisait ce que j’ai écrit'], ['lower', 'Seulement à un prix plus bas'], ['team', 'Mon entreprise paierait'], ['no', 'Non']],
 	price: 'Quel prix vous semblerait juste ?', pricePh: '… € / mois',
 	other: 'Autre chose à nous dire ?', otherPh: 'Facultatif',
-	progress: '{n} réponses sur {max}. On ouvre Undercut à {max}.', founder: 'Les 20 premiers qui confirment leur email utilisent Undercut gratuitement à vie. Les 30 suivants ont le premier mois offert, puis 29 €/mois au lieu de 49 €.', regular: 'Les 20 premiers qui confirment l’utilisent gratuitement à vie, les 30 suivants ont un mois offert puis 29 €/mois. Ensuite : 49 €/mois.',
-	doneTitle: 'Vous êtes sur la liste', place: 'Votre place', of: 'sur', moveUp: 'Gagnez 5 places pour chaque ami qui s’inscrit avec votre lien.', copy: 'Copier mon lien', copied: 'Copié', friends: 'amis inscrits avec votre lien', tryNow: 'Essayer une analyse gratuite', privacy: 'Votre email sert uniquement à vous prévenir de votre accès. Pas de spam, désinscription à tout moment.', beta: 'Ouvrez votre email et cliquez sur « Confirmer mon email » : votre place est attribuée à la confirmation, et vous arrivez directement sur votre compte.'
+	progress: '{n} réponses sur {max}. On ouvre Undercut à {max}.', founder: 'À l’ouverture des portes, les suivants dans la file reçoivent leur accès par email. Invitez des amis pour monter.', regular: 'Undercut ouvre par vagues de 60 personnes à 49 €/mois. À l’ouverture des portes, les suivants dans la file reçoivent leur accès par email.',
+	doneTitle: 'Vous êtes sur la liste', place: 'Votre place', of: 'sur', moveUp: 'Gagnez 5 places pour chaque ami qui s’inscrit avec votre lien.', copy: 'Copier mon lien', copied: 'Copié', friends: 'amis inscrits avec votre lien', tryNow: 'Essayer une analyse gratuite', privacy: 'Votre email sert uniquement à vous prévenir de votre accès. Pas de spam, désinscription à tout moment.', beta: 'Ouvrez votre email et cliquez sur « Confirmer mon email » pour garder votre place. Vous recevez votre accès à l’ouverture des portes.'
 };
 
 const es: WaitDict = {
-	title: 'Consigue acceso anticipado a Undercut',
-	sub: 'Undercut lee miles de reseñas públicas y muestra lo que los usuarios odian de cualquier app, web o SaaS, al lado de sus competidores. Apúntate y cuéntanos qué necesitas: tus respuestas deciden qué construimos primero.',
-	perks: ['Los 20 primeros lo usan gratis de por vida y los 30 siguientes tienen un mes gratis y luego 29 €/mes en vez de 49 €', 'Tus peticiones van primero', 'Acceso antes que nadie'],
+	title: 'Únete a la lista para la próxima apertura',
+	sub: 'Undercut desmonta las apps que funcionan: por qué funcionan, cómo ganan dinero, qué hacen en redes y el hueco que dejan sus malas reseñas. Y te da un plan de marketing para tu propia app. Abre por tandas de 60 personas: únete a la lista y cuéntanos qué construyes.',
+	perks: ['Undercut abre por tandas de 60 personas, 49 €/mes', 'Tus peticiones van primero', 'Acceso antes que nadie'],
 	steps: ['Tú', 'Tu producto', 'Hoy en día', 'Lo que necesitas'],
 	email: 'Email', name: 'Nombre', next: 'Continuar', back: 'Atrás', send: 'Unirme a la lista', sending: 'Uniéndote…', required: 'Obligatorio',
 	role: '¿Qué te describe mejor?',
@@ -97,12 +97,12 @@ const es: WaitDict = {
 	sources: '¿Qué fuentes te importan más?',
 	sourceList: [['appstore', 'App Store'], ['googleplay', 'Google Play'], ['reddit', 'Reddit'], ['g2', 'G2 / Capterra'], ['trustpilot', 'Trustpilot'], ['hn', 'Hacker News'], ['github', 'Issues de GitHub'], ['x', 'X / Twitter'], ['producthunt', 'Product Hunt'], ['youtube', 'Comentarios de YouTube']],
 	feature: 'Si Undercut hiciera una sola cosa perfecta para ti, ¿cuál sería?', featurePh: 'Alerta semanal cuando un competidor recibe malas reseñas, exportar a Notion…',
-	pay: '¿Pagarías 49 € al mes por la base de datos completa?',
+	pay: '¿Pagarías 49 € al mes por Undercut?',
 	pays: [['yes', 'Sí, hoy mismo'], ['yes-if', 'Sí, si hiciera lo que escribí'], ['lower', 'Solo a un precio más bajo'], ['team', 'Lo pagaría mi empresa'], ['no', 'No']],
 	price: '¿Qué precio te parecería justo?', pricePh: '… € / mes',
 	other: '¿Algo más que debamos saber?', otherPh: 'Opcional',
-	progress: '{n} de {max} respuestas. Abrimos Undercut al llegar a {max}.', founder: 'Las 20 primeras personas que confirmen su email usan Undercut gratis de por vida. Las 30 siguientes tienen el primer mes gratis y después pagan 29 €/mes en vez de 49 €.', regular: 'Las 20 primeras que confirmen lo usan gratis de por vida y las 30 siguientes tienen un mes gratis y luego 29 €/mes. Después: 49 €/mes.',
-	doneTitle: 'Estás en la lista', place: 'Tu puesto', of: 'de', moveUp: 'Sube 5 puestos por cada amigo que se apunte con tu enlace.', copy: 'Copiar mi enlace', copied: 'Copiado', friends: 'amigos se apuntaron con tu enlace', tryNow: 'Probar un análisis gratis', privacy: 'Solo usamos tu email para avisarte cuando tengas acceso. Sin spam, te das de baja cuando quieras.', beta: 'Abre tu email y pulsa «Confirmar mi email»: la plaza se da al confirmar y entras directamente a tu cuenta.'
+	progress: '{n} de {max} respuestas. Abrimos Undercut al llegar a {max}.', founder: 'Cuando abramos las puertas, las siguientes personas de la lista reciben su acceso por email. Invita a amigos para subir.', regular: 'Undercut abre por tandas de 60 personas a 49 €/mes. Cuando abramos las puertas, las siguientes personas de la lista reciben su acceso por email.',
+	doneTitle: 'Estás en la lista', place: 'Tu puesto', of: 'de', moveUp: 'Sube 5 puestos por cada amigo que se apunte con tu enlace.', copy: 'Copiar mi enlace', copied: 'Copiado', friends: 'amigos se apuntaron con tu enlace', tryNow: 'Probar un análisis gratis', privacy: 'Solo usamos tu email para avisarte cuando tengas acceso. Sin spam, te das de baja cuando quieras.', beta: 'Abre tu email y pulsa «Confirmar mi email» para guardar tu plaza. Recibes tu acceso cuando abramos las puertas.'
 };
 
 export const WAIT: Record<Lang, WaitDict> = { en, fr, es };

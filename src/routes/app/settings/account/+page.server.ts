@@ -3,12 +3,14 @@ import { deleteAccount } from '#lib/server/account.ts';
 import { endSession } from '#lib/server/auth.ts';
 import { dbOn } from '#lib/server/db.ts';
 import { getAccount, listMembers, saveAccount, saveMembers } from '#lib/server/store.ts';
-import { hashPassword, passwordProblem, startSession, verifyPassword, findUser } from '#lib/server/auth.ts';
+import { hashPassword, passwordProblem, startSession, verifyPassword, findUser, failedAttempt, tooManyAttempts } from '#lib/server/auth.ts';
+import { cancelChange, finishChange, pendingChange, sendCode, startChange } from '#lib/server/email-change.ts';
+import { langOf } from '#lib/app-i18n.ts';
 
-export const load = ({ locals }) => {
+export const load = ({ locals, cookies }) => {
 	const u = locals.user!;
 	const a = getAccount();
-	return { me: u.role === 'owner' ? { name: a.name, email: a.email, language: a.language } : { name: u.name, email: u.email, language: a.language }, hasPassword: Boolean(findUser(u.email)?.passwordHash), locked: locals.locked, role: u.role, emailLocked: dbOn() };
+	return { me: u.role === 'owner' ? { name: a.name, email: a.email, language: a.language } : { name: u.name, email: u.email, language: a.language }, hasPassword: Boolean(findUser(u.email)?.passwordHash), locked: locals.locked, role: u.role, pendingEmail: pendingChange(cookies)?.n ?? null };
 };
 
 export const actions = {
@@ -19,10 +21,8 @@ export const actions = {
 		if (u.role === 'owner') {
 			const a = getAccount();
 			const language = String(f.get('language') ?? a.language);
-			// multi-agency mode: the email is the login key — it stays as is
-			const email = dbOn() ? a.email : String(f.get('email') ?? a.email).trim().toLowerCase().slice(0, 120);
-			if (a.passwordHash && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(400, { error: 'Your email is used to log in — it must be valid.' });
-			saveAccount({ ...a, name: name || a.name, email, language: (['en', 'fr', 'nl', 'es'].includes(language) ? language : 'en') as 'en' | 'fr' | 'nl' | 'es' });
+			// the email is changed with a code (emailStart / emailConfirm), never here
+			saveAccount({ ...a, name: name || a.name, language: (['en', 'fr', 'nl', 'es'].includes(language) ? language : 'en') as 'en' | 'fr' | 'nl' | 'es' });
 		} else {
 			const all = listMembers();
 			const m = all.find((x) => x.email === u.email);
@@ -30,6 +30,43 @@ export const actions = {
 			saveMembers(all);
 		}
 		return { saved: true };
+	},
+	// change the login email: a code goes to the new address first
+	emailStart: async ({ request, locals, cookies, url, getClientAddress }) => {
+		const f = await request.formData();
+		const u = locals.user!;
+		const key = `email|${getClientAddress()}|${u.email}`;
+		if (tooManyAttempts(key)) return fail(429, { emailError: 'expired' });
+		const stored = findUser(u.email)?.passwordHash;
+		if (stored && !verifyPassword(String(f.get('current') ?? ''), stored)) {
+			failedAttempt(key);
+			return fail(400, { emailError: 'password', newEmail: String(f.get('email') ?? '') });
+		}
+		const err = await startChange(cookies, u.email, String(f.get('email') ?? ''), (locals.ws as string | undefined) ?? null, langOf(cookies), url.protocol === 'https:');
+		if (err) return fail(400, { emailError: err, newEmail: String(f.get('email') ?? '') });
+		return { emailSent: true };
+	},
+	emailResend: async ({ cookies }) => {
+		const p = pendingChange(cookies);
+		if (!p) return fail(400, { emailError: 'expired' });
+		await sendCode(p, langOf(cookies));
+		return { emailSent: true };
+	},
+	emailConfirm: async ({ request, locals, cookies, url, getClientAddress }) => {
+		const u = locals.user!;
+		const key = `emailcode|${getClientAddress()}|${u.email}`;
+		if (tooManyAttempts(key)) return fail(429, { emailError: 'expired' });
+		const to = pendingChange(cookies)?.n ?? '';
+		const err = await finishChange(cookies, String((await request.formData()).get('code') ?? ''), langOf(cookies), u.role, url.protocol === 'https:');
+		if (err) {
+			failedAttempt(key);
+			return fail(400, { emailError: err });
+		}
+		return { emailChanged: to };
+	},
+	emailCancel: async ({ cookies }) => {
+		cancelChange(cookies);
+		return { cancelled: true };
 	},
 	password: async ({ request, locals, cookies, url }) => {
 		const f = await request.formData();

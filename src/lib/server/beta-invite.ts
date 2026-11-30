@@ -21,9 +21,9 @@ const lang = (l?: string): L => (l === 'fr' || l === 'es' ? l : 'en');
 const shell = (body: string, l: string, to: string) => layout(`${body}<p style="margin-bottom:0">Laura</p>`, { lang: l, to });
 
 const CONFIRM = {
-	en: { subject: 'Confirm your email for Undercut', hi: 'Hi', body: 'One click to confirm your email and get your place. The first 20 people use Undercut free for life, the next 30 get the first month free and then €29/month instead of €49.', cta: 'Confirm my email' },
-	fr: { subject: 'Confirmez votre email pour Undercut', hi: 'Bonjour', body: 'Un clic pour confirmer votre email et obtenir votre place. Les 20 premiers utilisent Undercut gratuitement à vie, les 30 suivants ont le premier mois offert puis 29 €/mois au lieu de 49 €.', cta: 'Confirmer mon email' },
-	es: { subject: 'Confirma tu email para Undercut', hi: 'Hola', body: 'Un clic para confirmar tu email y conseguir tu plaza. Las 20 primeras personas usan Undercut gratis de por vida; las 30 siguientes tienen el primer mes gratis y después pagan 29 €/mes en vez de 49 €.', cta: 'Confirmar mi email' }
+	en: { subject: 'Confirm your email for Undercut', hi: 'Hi', body: 'One click to confirm your email and keep your place. Undercut opens in rounds: when the doors open, the next people in line get their access by email.', cta: 'Confirm my email' },
+	fr: { subject: 'Confirmez votre email pour Undercut', hi: 'Bonjour', body: 'Un clic pour confirmer votre email et garder votre place. Undercut ouvre par vagues : à chaque ouverture, les suivants dans la file reçoivent leur accès par email.', cta: 'Confirmer mon email' },
+	es: { subject: 'Confirma tu email para Undercut', hi: 'Hola', body: 'Un clic para confirmar tu email y guardar tu plaza. Undercut abre por tandas: cada vez que abrimos las puertas, las siguientes personas de la lista reciben su acceso por email.', cta: 'Confirmar mi email' }
 };
 const ACCESS = {
 	en: { subject: 'Your access to Undercut', hi: 'Hi', free: 'You’re one of the first 20: Undercut is free for you for life, with the full database.', ask: 'In exchange I’d love your real opinion after you try it: do you actually like it? Would you use it every month, and why? What would make you pay for it? What’s missing or confusing? It takes 3 minutes and it decides what I build next.', feedback: 'Give my opinion', founder: 'You’re one of the first 50: your first month is free, with the full database. After that you keep the founding price, €29/month instead of €49, for as long as you stay subscribed.', regular: 'Your account is ready. Try it free, and unlock the full database for €49/month when you want.', cta: 'Create my account', end: 'Reply to this email anytime, I read everything.' },
@@ -43,7 +43,7 @@ async function sendAccess(row: WaitRow, code: string, tier: Tier, l: string, app
 	const m = ACCESS[lang(l)];
 	const link = `${app()}/signup?code=${code}`;
 	const first = esc(row.name.split(' ')[0] || '');
-	return sendEmail(row.email, m.subject, shell(`<p style="margin-top:0">${m.hi}${first ? ` ${first}` : ''},</p><p>${m[tier]}</p>${button(link, m.cta)}${tier === 'free' ? `<p>${m.ask}</p>${button(`${app()}/app/feedback`, m.feedback)}` : ''}<p>${m.end}</p>`, l, row.email), unsubscribeLink(row.email));
+	return sendEmail(row.email, m.subject, shell(`<p style="margin-top:0">${m.hi}${first ? ` ${first}` : ''},</p><p>${m[tier]}</p>${button(link, m.cta)}<p>${m.ask}</p>${button(`${app()}/app/feedback`, m.feedback)}<p>${m.end}</p>`, l, row.email), unsubscribeLink(row.email));
 }
 
 /** Step 2 (the link in the email): mark the email confirmed, give the next seat, return the sign-up code. */
@@ -55,11 +55,28 @@ export async function confirm(email: string, appUrl: string): Promise<{ code: st
 	const free = all.filter((x) => x.a.tier === 'free').length;
 	const founder = all.filter((x) => x.a.tier === 'founder').length;
 	const tier: Tier = free < PRICE.freeSeats ? 'free' : founder < PRICE.founderSeats ? 'founder' : 'regular';
+	// doors closed: the email is confirmed and the place kept; the access comes at the next opening
+	const { doors } = await import('./doors.ts');
+	const d = await doors();
+	if (!d.open || d.given >= d.seats) {
+		await setAnswers(me.row.email, { ...me.a, confirmed: new Date().toISOString() });
+		return null;
+	}
+	const { writeMeta } = await import('./public.ts');
+	await writeMeta('doors', { ...d, given: d.given + 1 });
 	await setAnswers(me.row.email, { ...me.a, tier, confirmed: new Date().toISOString() });
 	const row = me.row.code ? me.row : await invite(me.row.id);
 	if (!row?.code) return null;
 	await sendAccess(row, row.code, tier, me.a.lang ?? 'en', appUrl).catch(() => null);
 	return { code: row.code, tier };
+}
+
+/** Real seats left, for the site (FOMO with true numbers only). */
+export async function seatsLeft() {
+	const all = await early().catch(() => []);
+	const free = all.filter((x) => x.a.tier === 'free').length;
+	const founder = all.filter((x) => x.a.tier === 'founder').length;
+	return { free: Math.max(0, PRICE.freeSeats - free), freeOf: PRICE.freeSeats, founder: Math.max(0, PRICE.founderSeats - founder), founderOf: PRICE.founderSeats };
 }
 
 /** The seat of an email (for the account and the price). */

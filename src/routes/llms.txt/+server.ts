@@ -6,19 +6,18 @@ export const GET = async () => {
 	const rows = (await listProducts().catch(() => [])).slice(0, 200);
 	const body = `# Undercut
 
-> Undercut tells founders what to improve in their product, ranked and with proof, from bad reviews. It reads App Store, Google Play, Hacker News and GitHub reviews of a product and of similar products, groups what users ask for, and shows the reviews behind every item.
+> Undercut is for people who build apps: why the apps that work, work, and the gap their bad reviews leave. Every 3 days a new app breakdown, every day an idea taken from real 1-2 star reviews, and a marketing plan for your own app based on what works for similar apps.
 
 ## What it does
-- Paste a product (name, website or store link): Undercut finds similar products and reads their 1 to 3 star reviews.
-- It ranks what users want: features, pricing, experience, support, bugs, with the number of reviews behind each.
-- For every item: what users mean, what to do, how a similar product with fewer complaints handles it, and the real reviews as proof.
-- Follow a product to get a monthly report: new asks, what is rising and what is going down.
+- Breakdowns: one app taken apart every 3 days, with sources: why it works, how it makes money, how it grew, what it does exactly on social media, its brand and what its users hate. In Your app, Undercut adapts the tactics to the member’s own app.
+- Ideas: the idea of the day from real bad reviews, and a niche search ("football workout app") that finds the small apps of that niche, the gap nobody fills and whether people pay.
+- Your app: a marketing plan for your own product (positioning, 3 channels with tactics, posts, first month), and a free case study when you launch it on Undercut.
 
 ## Who it is for
-Indie hackers, solo founders and small product teams who want to know what to build next and how they compare with similar products.
+Indie hackers and solo founders who want to know what to build and how to market it.
 
-## Pricing
-Free to try. Full database: 49 EUR per month.
+## Access and pricing
+Undercut opens in rounds: join the waitlist, the next people in line get their access when the doors open. 49 EUR per month.
 
 ## Links
 - Home: ${base}/
@@ -26,7 +25,7 @@ Free to try. Full database: 49 EUR per month.
 - Privacy: ${base}/privacy
 
 ## Product pages
-${rows.map((r) => `- [${r.app.name}: what users complain about](${base}/p/${r.slug})`).join('\n')}
+${rows.map((r) => `- [${r.app.name}: case study](${base}/p/${r.slug})`).join('\n')}
 `;
 	return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'max-age=3600' } });
 };

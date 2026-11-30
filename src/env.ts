@@ -24,6 +24,7 @@ export const variables = defineEnvVars({
 	REBUILD_PER_RUN: { schema: optional, description: 'Database pages to analyse again with real competitors at each scheduler run (AI cost). 0 by default.' },
 	BETA_OPEN: { schema: optional, description: "'on' = every signed-in account gets the full database (beta)." },
 	WAITLIST: { schema: optional, description: "'on' = waitlist mode: the landing page sends everyone to /waitlist and new accounts can't be created (log in still works)" },
+	RESEARCH_MODEL: { schema: optional, description: 'model for the sourced case-study research (web search); defaults to IDEAS_MODEL' },
 	IDEAS_MODEL: { schema: optional, description: 'Model for the ideas (default claude-haiku-5-5, fast). Set claude-sonnet-5-5 for richer ideas' },
 	SITE_URL: { schema: optional, description: 'Marketing site URL, e.g. https://getundercut.app — the app stays on PUBLIC_BASE_URL (e.g. https://app.getundercut.app). Leave empty to serve everything on one domain' },
 	GOOGLE_PLACES_API_KEY: { schema: optional, description: 'Prospects: Google Maps rating, website and 1–3 star reviews of each lead (Places API New). Without it, the AI reviewer searches reviews on the web' },

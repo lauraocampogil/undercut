@@ -1,3 +1,4 @@
+import { isSmall } from '#lib/size.ts';
 // The database: every product ever analyzed (the product and its 3 competitors), like TrustMRR's list.
 // It shows products and what their users say — never who searched them (analyses stay private).
 // A product claimed by its owner also shows the owner's fix statuses and fix score.
@@ -6,10 +7,12 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { db, dbOn } from './db.ts';
 import { count, fixScore, slugify, type Analysis } from './reviewdb.ts';
-import type { StoreApp, DbStats, DbRow, ProductData, Idea } from '#lib/review-types.ts';
+import type { StoreApp, DbStats, DbRow, ProductData, Idea, Verified } from '#lib/review-types.ts';
 export type { DbStats, DbRow };
 
-export type DbProduct = { slug: string; owner: string | null; score: number | null; updatedAt: string; stats: DbStats; analysis: Analysis; ideas?: Idea[]; ideasAt?: string };
+export type DbProduct = { slug: string; owner: string | null; score: number | null; updatedAt: string; stats: DbStats; analysis: Analysis; ideas?: Idea[]; ideasAt?: string; verified?: Verified; breakdown?: import('./breakdown.ts').Breakdown; story?: FounderStory; research?: import('./research.ts').Research; gapIdea?: import('./gap-idea.ts').GapIdea };
+/** What the founder told us (only after proving they run the product). Shown as "told by the founder". */
+export type FounderStory = { at: string; ws: string; name: string; link: string; revenue: string; started: string; firstUsers: string; growth: string; stack: string; advice: string; written: Record<'en' | 'fr' | 'es', { headline: string; story: string[] }> | null };
 
 const FILE = join(process.cwd(), '.data', 'products.json');
 const local = (): DbProduct[] => {
@@ -23,6 +26,10 @@ const saveLocal = (rows: DbProduct[]) => {
 	mkdirSync(join(process.cwd(), '.data'), { recursive: true });
 	writeFileSync(FILE, JSON.stringify(rows));
 };
+
+// kept on globalThis so a code reload (dev) or a burst of requests never re-reads the whole table
+const G = globalThis as unknown as { __ucList?: { at: number; rows: DbRow[] } | null; __ucListJob?: Promise<DbRow[]> | null; __ucMeta?: Map<string, { at: number; v: unknown }> };
+const stale = () => { if (G.__ucList) G.__ucList.at = 0; };
 
 export const productSlug = (app: StoreApp) => slugify(app.name) || slugify(app.id);
 
@@ -39,7 +46,7 @@ function stats(a: Analysis): DbStats {
 }
 
 // a product page is ~0.5 MB: keep the last ones opened for a few minutes
-const pCache = new Map<string, { at: number; p: DbProduct | null }>();
+const pCache: Map<string, { at: number; p: DbProduct | null }> = ((globalThis as any).__ucP ??= new Map());
 export async function getProduct(slug: string): Promise<DbProduct | null> {
 	if (!dbOn()) return local().find((p) => p.slug === slug) ?? null;
 	const hit = pCache.get(slug);
@@ -51,12 +58,41 @@ export async function getProduct(slug: string): Promise<DbProduct | null> {
 	return p ? structuredClone(p) : null;
 }
 
+/** Only a product's breakdown (a few KB instead of the whole page), kept 5 minutes. null when it has no page. */
+export async function bdOnly(slug: string): Promise<import('./breakdown.ts').Breakdown | null> {
+	if (!dbOn()) return local().find((p) => p.slug === slug)?.breakdown ?? null;
+	const full = pCache.get(slug);
+	if (full && Date.now() - full.at < 5 * 60_000) return full.p?.breakdown ?? null;
+	const m = (G.__ucMeta ??= new Map());
+	const hit = m.get(`bd:${slug}`);
+	if (hit && Date.now() - hit.at < 5 * 60_000) return hit.v as any;
+	const rows = await db.select<{ b: any }>('public_products', { slug: `eq.${slug}`, select: 'b:value->breakdown' });
+	const v = rows[0]?.b ?? null;
+	m.set(`bd:${slug}`, { at: Date.now(), v });
+	return v;
+}
+
+/** Several products at once, only what a card needs (no reviews): one small query instead of N full pages. */
+export async function cardsOf(slugs: string[]): Promise<{ slug: string; app: StoreApp; research: DbProduct['research'] | null; traction: { installs: string | null; ratings: number | null; grossing?: { rank: number; genre: string } | null; released?: string | null } | null; pricing?: { free: boolean; iap: string | null; price: string | null } | null; story?: FounderStory | null }[]> {
+	if (!slugs.length) return [];
+	if (!dbOn()) return local().filter((p) => slugs.includes(p.slug)).map((p) => ({ slug: p.slug, app: p.analysis.main.app, research: p.research ?? null, traction: p.breakdown?.traction ?? null, pricing: p.breakdown?.pricing ?? null, story: p.story ?? null }));
+	const m = (G.__ucMeta ??= new Map());
+	const key = `cards:${slugs.join(',')}`;
+	const hit = m.get(key);
+	if (hit && Date.now() - hit.at < 60_000) return hit.v as any;
+	const rows = await db.select<{ slug: string; app: StoreApp; research: DbProduct['research'] | null; traction: any; pricing: any; story: FounderStory | null }>('public_products', { slug: `in.(${slugs.map((x) => `"${x}"`).join(',')})`, select: 'slug,app:value->analysis->main->app,research:value->research,traction:value->breakdown->traction,pricing:value->breakdown->pricing,story:value->story' });
+	if (rows.length === slugs.length) m.set(key, { at: Date.now(), v: rows }); // a missing one may be on its way: ask again next time
+	return rows;
+}
+
 /** Keep stored pages light: the newest reviews only, with shorter text. */
 const slim = (p: ProductData, n: number): ProductData => ({ ...p, fixes: p.fixes, reviews: p.reviews.slice(0, n).map((r) => ({ ...r, text: r.text.slice(0, 400), title: r.title.slice(0, 120) })) });
 
 async function put(p: DbProduct) {
-	cache = null;
+	stale();
 	pCache.delete(p.slug);
+	G.__ucMeta?.delete(`bd:${p.slug}`);
+	for (const k of G.__ucMeta?.keys() ?? []) if (k.startsWith('cards:') && k.includes(p.slug)) G.__ucMeta!.delete(k);
 	if (dbOn()) await db.upsert('public_products', { slug: p.slug, workspace_id: p.owner, score: p.score ?? 0, value: p, updated_at: p.updatedAt }, 'slug');
 	else saveLocal([p, ...local().filter((x) => x.slug !== p.slug)]);
 }
@@ -73,8 +109,136 @@ export async function indexAnalysis(a: Analysis) {
 		// a claimed product keeps its owner's version (fix statuses) — only the owner updates it
 		if (old?.owner) continue;
 		const fresh = i === 0 && a.ideas?.length ? { ideas: a.ideas, ideasAt: a.ideasAt } : { ideas: old?.ideas, ideasAt: old?.ideasAt };
-		await put({ slug, owner: null, score: null, updatedAt: new Date().toISOString(), stats: stats(view), analysis: view, ...fresh });
+		await put({ slug, owner: null, score: null, updatedAt: new Date().toISOString(), stats: stats(view), analysis: view, ...fresh, verified: old?.verified, breakdown: old?.breakdown, story: old?.story, research: old?.research, gapIdea: old?.gapIdea }); // a verified product stays verified when it is refreshed
 	}
+}
+
+/** Mark a product as run by this account (after the email or website proof). */
+export async function setVerified(slug: string, v: Verified | null) {
+	const p = await getProduct(slug);
+	if (!p) throw new Error('This product is not in the database yet.');
+	await put({ ...p, verified: v ?? undefined });
+}
+
+/** Save the founder's story on a verified product. */
+export async function setStory(slug: string, story: FounderStory) {
+	const p = await getProduct(slug);
+	if (!p) throw new Error('This product is not in the database yet.');
+	if (!p.verified || p.verified.ws !== story.ws) throw new Error('Only the verified team can tell this story.');
+	await put({ ...p, story });
+}
+
+/** What public sources say about the product (web search, sourced), made at most once every 30 days, one at a time per product. */
+const researching = new Map<string, Promise<unknown>>();
+export function researchOf(slug: string, force = false) {
+	if (researching.has(slug)) return researching.get(slug)!;
+	const job = (async () => {
+		const p = await getProduct(slug);
+		if (!p) return null;
+		if (!force && p.research && Date.now() - Date.parse(p.research.at) < 30 * 864e5) return p.research;
+		const { research } = await import('./research.ts');
+		const a = p.analysis.main.app;
+		const r = await research({ name: a.name, genre: a.genre, seller: a.seller, domain: p.breakdown?.domain ?? a.domain ?? null });
+		const now = await getProduct(slug); // saved on the latest version (a story or breakdown may have been added meanwhile)
+		if (now) await put({ ...now, research: r });
+		return r;
+	})().finally(() => researching.delete(slug));
+	researching.set(slug, job);
+	return job;
+}
+export const isResearching = (slug: string) => researching.has(slug);
+
+/** The gap of the product's market, always written out (one cheap AI call, kept 30 days). */
+const gapping = new Map<string, Promise<unknown>>();
+export function gapIdeaOf(slug: string) {
+	if (gapping.has(slug)) return gapping.get(slug)!;
+	const job = (async () => {
+		const p = await getProduct(slug);
+		if (!p) return null;
+		const { makeGapIdea, GAP_VERSION } = await import('./gap-idea.ts');
+		if (p.gapIdea && (p.gapIdea.v ?? 1) >= GAP_VERSION && Date.now() - Date.parse(p.gapIdea.at) < 30 * 864e5) return p.gapIdea;
+		const g = await makeGapIdea(p);
+		const now = await getProduct(slug);
+		if (g && now) await put({ ...now, gapIdea: g });
+		return g;
+	})().finally(() => gapping.delete(slug));
+	gapping.set(slug, job);
+	return job;
+}
+
+/** The product's breakdown (traction, revenue, marketing, tools), made at most once a week. */
+export async function breakdownOf(slug: string, force = false) {
+	const p = await getProduct(slug);
+	if (!p) return null;
+	if (!force && p.breakdown && Date.now() - Date.parse(p.breakdown.at) < 7 * 864e5) return p.breakdown;
+	const { makeBreakdown } = await import('./breakdown.ts');
+	const b = await makeBreakdown(p.analysis.main.app);
+	await put({ ...p, breakdown: b });
+	return b;
+}
+
+/** Make the missing or old breakdowns of the whole database, 4 at a time (no AI, only public pages). */
+export const breakdownJob = { running: false, done: 0, total: 0, errors: 0 };
+export async function breakdownAll() {
+	if (breakdownJob.running) return breakdownJob;
+	const rows = await listProducts();
+	Object.assign(breakdownJob, { running: true, done: 0, total: rows.length, errors: 0 });
+	void (async () => {
+		for (let k = 0; k < rows.length; k += 4) {
+			await Promise.all(
+				rows.slice(k, k + 4).map(async (r) => {
+					try {
+						await breakdownOf(r.slug);
+					} catch {
+						breakdownJob.errors++;
+					}
+					breakdownJob.done++;
+				})
+			);
+		}
+		breakdownJob.running = false;
+		stale();
+	})();
+	return breakdownJob;
+}
+
+/** Small shared documents next to the products (the weekly ranking snapshot). Stored as rows without an app, so lists skip them. */
+export async function readMeta<T>(key: string, fallback: T): Promise<T> {
+	if (!dbOn()) {
+		try {
+			const f = join(process.cwd(), '.data', `${key}.json`);
+			return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : fallback;
+		} catch {
+			return fallback;
+		}
+	}
+	const m = (G.__ucMeta ??= new Map());
+	const hit = m.get(key);
+	if (hit && Date.now() - hit.at < 60_000) return structuredClone(hit.v ?? fallback) as T;
+	const rows = await db.select<{ value: T }>('public_products', { slug: `eq.__${key}__`, select: 'value' }).catch(() => null);
+	if (!rows) return hit ? (structuredClone(hit.v ?? fallback) as T) : fallback;
+	m.set(key, { at: Date.now(), v: rows[0]?.value ?? null });
+	return rows[0]?.value ?? fallback;
+}
+export async function writeMeta(key: string, value: unknown) {
+	if (!dbOn()) {
+		mkdirSync(join(process.cwd(), '.data'), { recursive: true });
+		return writeFileSync(join(process.cwd(), '.data', `${key}.json`), JSON.stringify(value));
+	}
+	await db.upsert('public_products', { slug: `__${key}__`, workspace_id: null, score: 0, value, updated_at: new Date().toISOString() }, 'slug');
+	(G.__ucMeta ??= new Map()).set(key, { at: Date.now(), v: structuredClone(value) });
+}
+
+/** A brand-new app with no reviews yet (a launch): its page starts from the store page / website and the founder's
+ *  story; the reviews are added when they come (the next analysis replaces this). */
+export async function indexBare(app: StoreApp, input: string) {
+	const slug = productSlug(app);
+	const old = await getProduct(slug).catch(() => null);
+	if (old) return slug;
+	const now = new Date().toISOString();
+	const analysis: Analysis = { id: `bare-${slug}`, input, createdAt: now, refreshedAt: now, themes: [], main: { app, reviews: [] }, competitors: [] };
+	await put({ slug, owner: null, score: null, updatedAt: now, stats: { reviews: 0, complaintRate: null, topComplaint: null }, analysis });
+	return slug;
 }
 
 /** The owner claims (or updates) their product: their fix statuses become public, with the fix score. */
@@ -98,21 +262,30 @@ export async function unclaimProduct(a: Analysis, ws: string | null) {
  *  They are hidden until they are analysed again on their own (rebuildSecondHand). */
 export const isSecondHand = (aid?: string | null) => Boolean(aid && /^db-.+-[123]$/.test(aid));
 
+const summaryOf = (b?: import('./breakdown.ts').Breakdown | null): import('#lib/review-types.ts').BdSummary | null =>
+	b ? { installs: b.traction.installs, ratings: b.traction.ratings, grossing: b.traction.grossing?.rank ?? null, grossingGenre: b.traction.grossing?.genre ?? null, revenue: Boolean(b.revenue), tools: b.tools.map((t) => t.name).slice(0, 6), channels: b.marketing.map((m) => m.channel).slice(0, 8), model: b.pricing.price && !/free|gratis|^\D*0([.,]0+)?\D*$/i.test(b.pricing.price) ? 'paid' : b.pricing.iap ? 'iap' : b.pricing.free ? 'free' : null } : null;
+
 /** The whole database as light rows (no reviews), for the tables. */
 export let dbProblem = '';
-let cache: { at: number; rows: DbRow[] } | null = null;
 const CACHE_MS = 5 * 60_000;
 
-type LightRow = { aid?: string; slug: string; score: number | null; updated_at: string; workspace_id: string | null; stats: DbStats; app: StoreApp; c0?: StoreApp; c1?: StoreApp; c2?: StoreApp };
+type LightRow = { aid?: string; bt?: any; bp?: any; btl?: any[]; bm?: any[]; brv?: string | null; verified?: Verified | null; sh?: string | null; slug: string; score: number | null; updated_at: string; workspace_id: string | null; stats: DbStats; app: StoreApp; c0?: StoreApp; c1?: StoreApp; c2?: StoreApp };
 
 /** The whole database as light rows (no reviews), for the tables. Only the small fields are read from Supabase. */
 export async function listProducts(): Promise<DbRow[]> {
-	if (cache && Date.now() - cache.at < CACHE_MS) return cache.rows;
+	const c = G.__ucList;
+	if (c && Date.now() - c.at < CACHE_MS) return c.rows;
+	// stale: answer at once with what we have, refresh behind (stale-while-revalidate)
+	G.__ucListJob ??= loadList().finally(() => (G.__ucListJob = null));
+	return c ? c.rows : G.__ucListJob;
+}
+
+async function loadList(): Promise<DbRow[]> {
 	try {
 		let rows: DbRow[];
 		if (dbOn()) {
 			const light = await db.select<LightRow>('public_products', {
-				select: 'aid:value->analysis->id,slug,score,updated_at,workspace_id,stats:value->stats,app:value->analysis->main->app,c0:value->analysis->competitors->0->app,c1:value->analysis->competitors->1->app,c2:value->analysis->competitors->2->app',
+				select: 'aid:value->analysis->id,bt:value->breakdown->traction,bp:value->breakdown->pricing,btl:value->breakdown->tools,bm:value->breakdown->marketing,brv:value->breakdown->revenue->>kind,sh:value->story->>at,verified:value->verified,slug,score,updated_at,workspace_id,stats:value->stats,app:value->analysis->main->app,c0:value->analysis->competitors->0->app,c1:value->analysis->competitors->1->app,c2:value->analysis->competitors->2->app',
 				limit: '2000'
 			});
 			rows = light
@@ -124,6 +297,9 @@ export async function listProducts(): Promise<DbRow[]> {
 					score: r.workspace_id ? r.score : null,
 					updatedAt: r.updated_at,
 					stats: r.stats ?? { reviews: 0, complaintRate: null, topComplaint: null },
+					verified: Boolean(r.verified),
+					founder: Boolean(r.sh),
+					bd: r.bt ? summaryOf({ traction: r.bt, pricing: r.bp ?? {}, tools: r.btl ?? [], marketing: r.bm ?? [], revenue: r.brv ? {} : null } as unknown as import('./breakdown.ts').Breakdown) : null,
 					competitors: [r.c0, r.c1, r.c2].filter((c): c is StoreApp => Boolean(c)).map((c) => ({ slug: productSlug(c), name: c.name, icon: c.icon }))
 				}));
 		} else {
@@ -136,16 +312,19 @@ export async function listProducts(): Promise<DbRow[]> {
 					score: p.owner ? p.score : null,
 					updatedAt: p.updatedAt,
 					stats: p.stats,
+					verified: Boolean(p.verified),
+					founder: Boolean(p.story),
+					bd: summaryOf(p.breakdown),
 					competitors: p.analysis.competitors.map((c) => ({ slug: productSlug(c.app), name: c.app.name, icon: c.app.icon }))
 				}));
 		}
 		dbProblem = '';
-		cache = { at: Date.now(), rows };
+		G.__ucList = { at: Date.now(), rows };
 		return rows;
 	} catch (e) {
 		dbProblem = (e as Error).message;
 		console.warn('[undercut] database', dbProblem);
-		return cache?.rows ?? [];
+		return G.__ucList?.rows ?? [];
 	}
 }
 
@@ -157,8 +336,12 @@ export function lockRows(rows: DbRow[], full: boolean, free = 15): DbRow[] {
 	const key = (r: DbRow) => (r.stats.reviews >= MIN_REVIEWS ? (r.stats.complaintRate ?? -1) : -2 + r.stats.reviews / 1000);
 	const sorted = [...rows].sort((a, b) => key(b) - key(a));
 	if (full) return sorted;
+	// open on the free plan: every founder story (they launched to be seen), then small apps first (Undercut's focus)
+	const small = (r: DbRow) => isSmall(r);
+	const open = new Set(sorted.filter((r) => r.founder).map((r) => r.slug));
+	for (const r of [...sorted.filter(small), ...sorted.filter((r) => !small(r))]) if (open.size < free + sorted.filter((x) => x.founder).length && !open.has(r.slug)) open.add(r.slug);
 	return sorted.map((r, i) =>
-		i < free
+		open.has(r.slug)
 			? r
 			: {
 					slug: `locked-${i}`,

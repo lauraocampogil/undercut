@@ -50,12 +50,36 @@ export const load = async ({ locals }) => {
 		}))
 	);
 	const yes = rows.filter(({ a }) => a.pay === 'yes' || a.pay === 'team').length;
-	return { seatsFree: PRICE.freeSeats, freeTaken: rows.filter((x) => x.a.tier === 'free').length, founderTaken: rows.filter((x) => x.a.tier === 'founder').length, unconfirmed: rows.filter((x) => !x.a.tier).length, total: rows.length, yes, charts, people, openAt: PRICE.openAt, seats: PRICE.founderSeats, waitlistOn: env.WAITLIST === 'on', founderPrice: Boolean(env.STRIPE_PRICE_FOUNDER), sent: readData<string | null>('opening-sent.json', null) };
+	const { doors } = await import('#lib/server/doors.ts');
+	return { doors: await doors(), seatsFree: PRICE.freeSeats, freeTaken: rows.filter((x) => x.a.tier === 'free').length, founderTaken: rows.filter((x) => x.a.tier === 'founder').length, unconfirmed: rows.filter((x) => !x.a.tier).length, total: rows.length, yes, charts, people, openAt: PRICE.openAt, seats: PRICE.founderSeats, waitlistOn: env.WAITLIST === 'on', founderPrice: Boolean(env.STRIPE_PRICE_FOUNDER), sent: readData<string | null>('opening-sent.json', null) };
 };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export const actions = {
+	// doors open: the next people in line get their access (seats and days from the form)
+	openDoors: async ({ locals, request }) => {
+		if (!isOwnerAdmin(locals)) error(403);
+		const f = await request.formData();
+		const seats = Math.max(1, Math.min(500, Number(f.get('seats')) || PRICE.roundSeats));
+		const days = Math.max(1, Math.min(60, Number(f.get('days')) || 7));
+		const { openDoors } = await import('#lib/server/doors.ts');
+		const d = await openDoors(seats, days);
+		return { opened: d.given };
+	},
+	closeDoors: async ({ locals }) => {
+		if (!isOwnerAdmin(locals)) error(403);
+		const { closeDoors } = await import('#lib/server/doors.ts');
+		await closeDoors();
+		return { closed: true };
+	},
+	nextOpening: async ({ locals, request }) => {
+		if (!isOwnerAdmin(locals)) error(403);
+		const v = String((await request.formData()).get('next') ?? '').slice(0, 10);
+		const { setNext } = await import('#lib/server/doors.ts');
+		await setNext(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+		return { next: v };
+	},
 	// people who joined before the confirmation email existed: send it to them (confirming gives their seat)
 	remind: async ({ locals, url }) => {
 		if (!isOwnerAdmin(locals)) error(403);

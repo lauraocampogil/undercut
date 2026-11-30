@@ -34,13 +34,13 @@
 	});
 </script>
 
-<div bind:this={root} class="relative grid gap-12 md:grid-cols-[1fr_1.1fr] md:gap-16">
+<div bind:this={root} class="relative grid min-w-0 grid-cols-1 gap-12 md:grid-cols-[1fr_1.1fr] md:gap-16">
 	<!-- progress line -->
 	<div class="absolute top-0 bottom-0 left-0 hidden w-px bg-black/10 md:block" aria-hidden="true">
 		<div class="w-px bg-ink transition-[height] duration-150" style="height:{progress * 100}%"></div>
 	</div>
 
-	<ol class="flex flex-col md:pl-10">
+	<ol class="flex min-w-0 flex-col md:pl-10">
 		{#each steps as s, i}
 			<li bind:this={items[i]} class="flex min-h-[55vh] flex-col justify-center gap-3 py-10 first:pt-0 md:min-h-[70vh]">
 				<span class="num text-sm transition-colors duration-300 {active === i ? 'text-ink' : 'text-muted'}">0{i + 1}</span>

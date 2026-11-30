@@ -1,3 +1,5 @@
+import { baseline } from '#lib/server/watch.ts';
+import { shareBefore } from '#lib/server/impact.ts';
 import { error, fail } from '@sveltejs/kit';
 import { getAnalysis, saveAnalysis, type FixStatus } from '#lib/server/reviewdb.ts';
 import { makeHow, makeInsight, ideasError } from '#lib/server/opportunities.ts';
@@ -12,7 +14,7 @@ export const load = async ({ params, cookies }) => {
 	if (!a) error(404, 'Report not found');
 	const v = await itemView(a, params.item, () => saveAnalysis(a), langOf(cookies));
 	if (!v) error(404, 'Not found in this report');
-	return { ...v, id: a.id, back: `/app/analyses/${a.id}` };
+	return { ...v, id: a.id, intent: a.intent ?? null, back: `/app/analyses/${a.id}` };
 };
 
 export const actions = {
@@ -48,16 +50,22 @@ export const actions = {
 		saveAnalysis(a);
 		return { ok: true };
 	},
-	fix: async ({ params, request, locals }) => {
+	// "I did it": mark an idea as done (or undo). The product is followed, so new reviews show whether it worked.
+	done: async ({ params, request }) => {
 		const a = getAnalysis(params.id);
 		if (!a) error(404);
-		if (!a.claimed) return fail(400, { fixError: 'Verify that you work on this product first.' });
+		if (!a.themes.some((t) => t.id === params.item)) error(404);
 		const f = await request.formData();
-		const status = String(f.get('status')) as FixStatus;
-		if (!['none', 'known', 'working', 'fixed'].includes(status)) return fail(400, { fixError: 'Unknown status.' });
-		a.main.fixes = { ...(a.main.fixes ?? {}), [params.item]: { status, at: status === 'fixed' ? new Date().toISOString().slice(0, 10) : undefined } };
+		const undo = f.get('undo') === '1';
+		const at = String(f.get('at') ?? '');
+		const day = /^\d{4}-\d{2}-\d{2}$/.test(at) && at <= new Date().toISOString().slice(0, 10) ? at : new Date().toISOString().slice(0, 10);
+		const fixes = { ...(a.main.fixes ?? {}) };
+		if (undo) delete fixes[params.item];
+		else fixes[params.item] = { status: 'fixed', at: day, base: shareBefore(a.main, params.item, day) };
+		a.main.fixes = fixes;
+		if (!undo && !a.watch) a.watch = { since: new Date().toISOString(), counts: baseline(a) };
 		saveAnalysis(a);
-		await claimProduct(a, locals.ws ?? null).catch(() => null);
+		return { doneSaved: true };
 	}
 };
 

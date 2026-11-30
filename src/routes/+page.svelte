@@ -1,40 +1,76 @@
 <script lang="ts">
+	import { isSmall } from '#lib/size.ts';
+	import { seatsView, seatsT } from '#lib/seats-i18n.ts';
 	import SiteNav from '#lib/components/SiteNav.svelte';
-	import Icon from '#lib/components/Icon.svelte';
-	import TopList from '#lib/components/TopList.svelte';
-	import HowStory from '#lib/components/landing/HowStory.svelte';
-	import FoundersCards from '#lib/components/landing/FoundersCards.svelte';
 	import HeroMock from '#lib/components/landing/HeroMock.svelte';
 	import Marquee from '#lib/components/landing/Marquee.svelte';
+	import HowStory from '#lib/components/landing/HowStory.svelte';
 	import Faq from '#lib/components/landing/Faq.svelte';
 	import { reveal, countUp } from '#lib/motion.ts';
 	import { PRICE } from '#lib/pricing.ts';
-	import { SITE, fill } from '#lib/site-i18n.ts';
+	import { SITE } from '#lib/site-i18n.ts';
+	import { PUB } from '#lib/public-i18n.ts';
 	let { data } = $props();
 
 	const t = $derived(SITE[data.lang]);
-	const open = $derived(data.rows.filter((r) => !r.locked && r.app.icon));
 	const amount = PRICE.full.replace('/mo', '');
 	const wl = $derived(data.waitlist); // waitlist mode: every button leads to the waitlist, signed in or not (the app is behind Log in)
-	const go = (p: string) => (wl ? '/waitlist' : p);
+	const go = (p: string) => (wl ? '/waitlist' : p); // waitlist mode: every button leads to the list (doors open in rounds)
 	const WL = {
 		en: { pill: 'Early access · 30 founding spots at €29', ph: 'you@email.com', cta: 'Join the waitlist' },
 		fr: { pill: 'Accès anticipé · 30 places fondateur à 29 €', ph: 'vous@email.com', cta: 'Rejoindre la liste' },
 		es: { pill: 'Acceso anticipado · 30 plazas de fundador a 29 €', ph: 'tu@email.com', cta: 'Unirme a la lista' }
 	};
 	const w = $derived(WL[data.lang as 'en' | 'fr' | 'es']);
+	const DOORS = {
+		en: { open: (l: number, d: string) => `Doors open · ${l} places left · closes ${d}`, next: (d: string) => `Doors closed · next opening ${d}`, closed: 'Doors closed · join the list for the next opening' },
+		fr: { open: (l: number, d: string) => `Portes ouvertes · ${l} places restantes · ferme le ${d}`, next: (d: string) => `Portes fermées · prochaine ouverture le ${d}`, closed: 'Portes fermées · rejoignez la liste pour la prochaine ouverture' },
+		es: { open: (l: number, d: string) => `Puertas abiertas · quedan ${l} plazas · cierra el ${d}`, next: (d: string) => `Puertas cerradas · próxima apertura el ${d}`, closed: 'Puertas cerradas · únete a la lista para la próxima apertura' }
+	};
+	const day = (d: string) => new Date(d).toLocaleDateString(data.lang, { day: 'numeric', month: 'long' });
+	const doorsText = $derived.by(() => {
+		const D = DOORS[data.lang as 'en' | 'fr' | 'es'];
+		const d = data.doors;
+		if (d?.open) return D.open(d.left, d.closesAt ? day(d.closesAt) : '');
+		if (d?.next) return D.next(day(d.next));
+		return D.closed;
+	});
+	const seats = $derived(seatsView(data.lang, data.seats));
+	const ST = $derived(seatsT(data.lang));
+	const mins = (at: string) => Math.round((Date.now() - Date.parse(at)) / 60000);
 	const unlock = $derived(go(data.signedIn ? '/app/settings/billing' : '/signup'));
-	const faq = $derived(t.faq.items.map(([q, a]) => [q, fill(a, { a: PRICE.freeAnalyses })] as [string, string]));
+	const L = $derived(PUB[data.lang]);
+	const LN = $derived(
+		{
+			en: { tag: 'Launches', title: 'Launched this week', sub: 'Small apps launched on Undercut, with their founder’s story. Launching yours is free.', cta: 'Launch your app', by: (n: string) => `by ${n}`, all: 'All the launches', empty: 'No launch yet this week. Be the first: it’s free' },
+			fr: { tag: 'Lancements', title: 'Lancées cette semaine', sub: 'Les petites apps lancées sur Undercut, avec l’histoire de leur fondateur. Lancer la vôtre est gratuit.', cta: 'Lancer votre app', by: (n: string) => `par ${n}`, all: 'Tous les lancements', empty: 'Aucun lancement cette semaine. Soyez le premier : c’est gratuit' },
+			es: { tag: 'Lanzamientos', title: 'Lanzadas esta semana', sub: 'Las apps pequeñas lanzadas en Undercut, con la historia de su founder. Lanzar la tuya es gratis.', cta: 'Lanza tu app', by: (n: string) => `por ${n}`, all: 'Todos los lanzamientos', empty: 'Todavía no hay lanzamientos esta semana. Sé el primero: es gratis' }
+		}[data.lang as 'en' | 'fr' | 'es'] ?? { tag: 'Launches', title: 'Launched this week', sub: '', cta: 'Launch your app', by: (n: string) => n, all: 'All', empty: '' }
+	);
+	const faq = $derived(L.faq.items as [string, string][]);
+	// the market: the apps users complain about most (where the ideas are)
+	// the case studies on the landing: small apps first (Undercut's focus), then the big ones
+	const ratingsOf = (r: (typeof data.rows)[number]) => r.bd?.ratings ?? r.app.count ?? 0;
+	const rows = $derived(
+		[...data.rows.filter((r) => !r.locked && r.app.icon)]
+			.sort((x, y) => Number(isSmall(y)) - Number(isSmall(x)))
+			.slice(0, 10)
+			.map((r) => ({ slug: r.slug, name: r.app.name, icon: r.app.icon, genre: r.app.genre, installs: r.bd?.installs ?? null, model: r.bd?.model ?? null, grossing: r.bd?.grossing ?? null }))
+	);
+	const MODEL = { en: { paid: 'Paid app', iap: 'In-app purchases', free: 'Free' }, fr: { paid: 'App payante', iap: 'Achats intégrés', free: 'Gratuite' }, es: { paid: 'App de pago', iap: 'Compras dentro de la app', free: 'Gratis' } };
+	const icons = $derived((data.board?.complained ?? []).filter((r) => r.icon).slice(0, 40).map((r) => ({ slug: r.slug, name: r.name, icon: r.icon })));
+	const tone = (h: number) => (h >= 75 ? 'bg-good' : h >= 50 ? 'bg-warn' : 'bg-bad');
+	const fmt = (n: number) => new Intl.NumberFormat(data.lang).format(n);
 </script>
 
 <svelte:head>
-	<title>{t.meta.title}</title>
-	<meta name="description" content={t.meta.desc} />
-	<meta property="og:title" content={t.meta.title} />
-	<meta property="og:description" content={t.meta.desc} />
+	<title>{L.meta.title}</title>
+	<meta name="description" content={L.meta.desc} />
+	<meta property="og:title" content={L.meta.title} />
+	<meta property="og:description" content={L.meta.desc} />
 	<meta property="og:url" content="https://getundercut.app" />
-	<meta name="twitter:title" content={t.meta.title} />
-	<meta name="twitter:description" content={t.meta.desc} />
+	<meta name="twitter:title" content={L.meta.title} />
+	<meta name="twitter:description" content={L.meta.desc} />
 	<link rel="alternate" hreflang="en" href="/?lang=en" />
 	<link rel="alternate" hreflang="fr" href="/?lang=fr" />
 	<link rel="alternate" hreflang="es" href="/?lang=es" />
@@ -44,27 +80,16 @@
 		'@context': 'https://schema.org',
 		'@graph': [
 			{ '@type': 'Organization', name: 'Undercut', url: 'https://getundercut.app', logo: 'https://getundercut.app/og.png', founder: { '@type': 'Person', name: 'Laura Ocampo' } },
-			{ '@type': 'SoftwareApplication', name: 'Undercut', applicationCategory: 'BusinessApplication', operatingSystem: 'Web', url: 'https://getundercut.app', description: t.meta.desc, offers: { '@type': 'Offer', price: '49', priceCurrency: 'EUR' } },
+			{ '@type': 'SoftwareApplication', name: 'Undercut', applicationCategory: 'BusinessApplication', operatingSystem: 'Web', url: 'https://getundercut.app', description: L.meta.desc, offers: { '@type': 'Offer', price: '49', priceCurrency: 'EUR' } },
 			{ '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }
 		]
 	}).replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 
-{#snippet head(label: string, icon: string, title: string, muted: string, intro: string, cta?: [string, string])}
-	<div class="mb-14 grid gap-8 md:grid-cols-[1.3fr_1fr] md:items-end" use:reveal>
-		<div class="flex flex-col gap-5">
-			<span class="inline-flex items-center gap-2 self-start rounded-full border border-line px-3 py-1.5 text-xs text-ink-2"><Icon name={icon as any} size={13} />{label}</span>
-			<h2 class="display text-4xl sm:text-[52px]">{title} <span class="text-muted">{muted}</span></h2>
-		</div>
-		<div class="flex flex-col items-start gap-5 md:pb-2">
-			<p class="leading-relaxed text-ink-2">{intro}</p>
-			{#if cta}<a href={cta[1]} class="btn btn-primary">{cta[0]}</a>{/if}
-		</div>
-	</div>
-{/snippet}
+
 
 <div class="min-h-dvh bg-white" lang={data.lang}>
-	<SiteNav signedIn={data.signedIn} lang={data.lang} cta={go('/app/analyses')} ctaLabel={wl ? w.cta : ''} />
+	<SiteNav signedIn={data.signedIn} lang={data.lang} cta={go('/app')} ctaLabel={wl ? w.cta : ''} />
 
 	{#if data.admin && (data.admin.dbProblem || !data.admin.key || data.admin.seed.running || data.admin.seed.errors.length)}
 		<div class="mx-auto max-w-[1200px] px-5 sm:px-8">
@@ -79,87 +104,135 @@
 	{/if}
 
 	<!-- ============ HERO ============ -->
-	<header class="mx-auto grid max-w-[1200px] items-center gap-10 px-5 pt-14 pb-10 sm:px-8 lg:grid-cols-[1fr_1.05fr] lg:pt-20 lg:pb-16">
+	<header class="mx-auto grid max-w-[1200px] items-center gap-10 px-5 pt-14 pb-10 sm:px-8 lg:grid-cols-[1fr_1.05fr] lg:pt-24 lg:pb-20">
 		<div class="flex flex-col items-start">
-			<a href="#top" class="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink-2" use:reveal>
-				<span class="size-1.5 rounded-full bg-good"></span>{wl ? w.pill : t.hero.pill}<span class="text-muted">→</span>
+			<a href={wl ? '/waitlist' : '/signup'} class="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink-2" use:reveal>
+				<span class="relative flex size-1.5">{#if data.doors?.open}<span class="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-70"></span>{/if}<span class="relative inline-flex size-1.5 rounded-full {data.doors?.open ? 'bg-good' : 'bg-[#c4c4bf]'}"></span></span>{doorsText}<span class="text-muted">→</span>
 			</a>
-			<h1 class="display mt-7 text-5xl sm:text-[64px]" use:reveal={{ delay: 100 }}>{t.hero.h1a}<br /><span class="text-muted">{t.hero.h1b}</span></h1>
-			<p class="mt-6 max-w-lg text-lg leading-relaxed text-ink-2" use:reveal={{ delay: 200 }}>{t.hero.sub}</p>
-			<form method="GET" action={go('/app/analyses')} class="mt-8 flex w-full max-w-md flex-col gap-2 rounded-2xl border border-line p-1.5 sm:flex-row" use:reveal={{ delay: 300 }}>
-				{#if wl}
+			<h1 class="display mt-7 text-5xl sm:text-[64px]" use:reveal={{ delay: 100 }}>{L.hero.h1a}<br /><span class="text-muted">{L.hero.h1b}</span></h1>
+			<p class="mt-6 max-w-lg text-lg leading-relaxed text-ink-2" use:reveal={{ delay: 200 }}>{L.hero.sub}</p>
+			<!-- Undercut opens in rounds: join the list, the doors open every few weeks -->
+			{#if data.signedIn}
+				<div class="mt-8 flex flex-wrap gap-2" use:reveal={{ delay: 300 }}><a href="/app" class="btn btn-primary px-6 py-3">{t.nav.openApp}</a></div>
+			{:else if wl}
+				<form method="GET" action="/waitlist" class="mt-8 flex w-full max-w-md flex-col gap-2 rounded-2xl border border-line p-1.5 sm:flex-row" use:reveal={{ delay: 300 }}>
 					<input name="email" type="email" required placeholder={w.ph} autocomplete="email" class="min-w-0 flex-1 rounded-xl px-4 py-3 outline-none" />
 					<button class="btn btn-primary px-6">{w.cta}</button>
-				{:else}
-					<input name="url" required placeholder={t.hero.placeholder} class="min-w-0 flex-1 rounded-xl px-4 py-3 outline-none" />
-					<button class="btn btn-primary px-6">{t.hero.cta}</button>
-				{/if}
-			</form>
-			<div class="mt-10 grid w-full max-w-md grid-cols-3" use:reveal={{ delay: 400 }}>
-				<div><p class="big text-3xl" use:countUp={{ to: data.count }}>{data.count}</p><p class="mt-1 text-xs text-muted">{t.hero.products}</p></div>
-				<div><p class="big text-3xl" use:countUp={{ to: data.reviews }}>{data.reviews}</p><p class="mt-1 text-xs text-muted">{t.hero.reviews}</p></div>
-				<div><p class="big text-3xl">4</p><p class="mt-1 text-xs text-muted">{t.hero.sources}</p></div>
-			</div>
+				</form>
+				<a href="#top" class="mt-3 text-sm text-muted underline" use:reveal={{ delay: 350 }}>{L.hero.see}</a>
+			{:else}
+				<div class="mt-8 flex flex-wrap gap-2" use:reveal={{ delay: 300 }}><a href="/signup" class="btn btn-primary px-6 py-3">{t.footer.cta}</a><a href="#top" class="btn btn-ghost px-6 py-3">{L.hero.see}</a></div>
+			{/if}
+			{#if data.board}
+				<div class="mt-10 grid w-full max-w-md grid-cols-2" use:reveal={{ delay: 400 }}>
+					<div><p class="big text-3xl" use:countUp={{ to: data.board.total }}>{data.board.total}</p><p class="mt-1 text-xs text-muted">{t.hero.products}</p></div>
+					<div><p class="big text-3xl" use:countUp={{ to: data.reviews }}>{data.reviews}</p><p class="mt-1 text-xs text-muted">{t.hero.reviews}</p></div>
+				</div>
+			{/if}
 		</div>
-		<div use:reveal={{ delay: 250 }}><HeroMock lang={data.lang} /></div>
+		<div use:reveal={{ delay: 200 }}><HeroMock lang={data.lang} /></div>
 	</header>
 
-	<!-- marquee, full width, edge to edge -->
-	<section class="py-16 sm:py-24">
-		<p class="mb-6 text-center text-sm text-muted">{fill(t.marquee, { n: data.count })}</p>
-		<Marquee items={open.map((r) => ({ slug: r.slug, name: r.app.name, icon: r.app.icon }))} />
-	</section>
+	{#if icons.length}
+		<section class="py-16 sm:py-24">
+			<p class="mb-8 text-center text-sm text-muted" use:reveal>{t.marquee.replace('{n}', String(data.board?.total ?? icons.length))}</p>
+			<Marquee items={icons} />
+		</section>
+	{/if}
 
 	<main class="mx-auto max-w-[1200px] px-5 sm:px-8">
-		<section id="top" class="scroll-mt-6 py-24 sm:py-36 lg:py-44">
-			{@render head(t.top.label, 'chart', t.top.title, t.top.muted, t.top.intro, [t.top.cta, unlock])}
-			<div use:reveal><TopList rows={data.rows} unlockHref={unlock} total={data.count} lang={data.lang} /></div>
+		<!-- ============ THE MARKET ============ -->
+		{#if data.board}
+			<section id="top" class="scroll-mt-6 py-24 sm:py-36 lg:py-44">
+				<div class="mb-14 grid gap-8 md:grid-cols-[1.3fr_1fr] md:items-end" use:reveal>
+					<div class="flex flex-col gap-5">
+						<span class="inline-flex items-center gap-2 self-start rounded-full border border-line px-3 py-1.5 text-xs text-ink-2">{t.nav.top}</span>
+						<h2 class="display text-4xl sm:text-[52px]">{L.tabs.complained} <span class="text-muted">· {L.tabs.complainedHint}</span></h2>
+					</div>
+					<p class="leading-relaxed text-ink-2 md:pb-2">{L.market.sub}</p>
+				</div>
+				<div class="overflow-hidden rounded-[22px] border border-line bg-white" use:reveal={{ delay: 100 }}>
+					<div class="grid grid-cols-[1fr_110px] gap-4 border-b border-line px-5 py-3 text-xs text-muted md:grid-cols-[1.3fr_1.2fr_120px]">
+						<span>{L.cols.product}</span><span class="hidden md:block">{L.cols.ask}</span><span class="text-right">{L.cols.happy}</span>
+					</div>
+					{#each rows.slice(0, 10) as r, i (r.slug)}
+						<a href="/p/{r.slug}" class="row-in grid grid-cols-[1fr_110px] items-center gap-4 border-b border-line px-5 py-3.5 transition last:border-0 hover:bg-[#fafaf8] md:grid-cols-[1.3fr_1.2fr_120px]" style="--d:{i * 60}ms">
+							<span class="flex min-w-0 items-center gap-3">
+								<img src={r.icon} alt="" class="size-10 shrink-0 rounded-xl border border-line" loading="lazy" />
+								<span class="min-w-0">
+									<span class="block truncate font-medium">{r.name}</span>
+									<span class="block truncate text-xs text-muted">{r.genre}</span>
+								</span>
+							</span>
+							<span class="hidden truncate text-sm text-ink-2 md:block">{r.model ? MODEL[data.lang as 'en' | 'fr' | 'es'][r.model] : '—'}{r.grossing ? ` · #${r.grossing} Top Grossing` : ''}</span>
+							<span class="text-right text-sm font-medium tabular-nums">{r.installs ?? '—'}</span>
+						</a>
+					{/each}
+				</div>
+				<div class="mt-6 flex justify-center" use:reveal><a href={go('/app/database')} class="btn btn-ghost">{L.seeAll(data.board.total)}</a></div>
+			</section>
+		{/if}
+
+		<!-- ============ LAUNCHES: small apps launched this week ============ -->
+		<section id="launches" class="scroll-mt-6 py-16 sm:py-24">
+			<div class="mb-8 flex flex-wrap items-end justify-between gap-4" use:reveal>
+				<div class="flex flex-col gap-3">
+					<p class="tag text-muted">{LN.tag}</p>
+					<h2 class="display text-4xl sm:text-5xl">{LN.title}</h2>
+					<p class="max-w-xl text-[17px] text-ink-2">{LN.sub}</p>
+				</div>
+				<a href="/launch" class="btn btn-primary">🚀 {LN.cta}</a>
+			</div>
+			{#if data.launches.length}
+				<div class="grid gap-3 md:grid-cols-3" use:reveal>
+					{#each data.launches as r, i}
+						<a href="/p/{r.slug}" class="card flex flex-col gap-3 p-5 hover:border-black/25">
+							<span class="flex items-center gap-3"><span class="text-xl">{['🥇', '🥈', '🥉'][i]}</span>{#if r.icon}<img src={r.icon} alt="" class="size-11 rounded-xl border border-line" />{/if}<span class="min-w-0"><span class="block truncate font-semibold">{r.name}</span><span class="block text-xs text-muted">{LN.by(r.founder)}</span></span><span class="ml-auto rounded-xl border border-line px-2.5 py-1 text-sm font-semibold">▲ {r.votes}</span></span>
+							<span class="line-clamp-2 text-sm text-ink-2">{r.headline}</span>
+						</a>
+					{/each}
+				</div>
+				<div class="mt-6 flex justify-center"><a href="/launches" class="btn btn-ghost">{LN.all} →</a></div>
+			{:else}
+				<a href="/launch" class="block rounded-[20px] border border-dashed border-black/20 p-8 text-center text-ink-2 hover:border-black/40" use:reveal>{LN.empty} →</a>
+			{/if}
 		</section>
 
+		<!-- ============ HOW ============ -->
 		<section id="how" class="scroll-mt-6 py-24 sm:py-36 lg:py-44">
-			{@render head(t.how.label, 'search', t.how.title, t.how.muted, t.how.intro, [t.how.cta, go('/app/analyses')])}
-			<HowStory lang={data.lang} />
-		</section>
-
-		<section id="founders" class="scroll-mt-6 py-24 sm:py-36 lg:py-44">
-			{@render head(t.founders.label, 'flag', t.founders.title, t.founders.muted, t.founders.intro, [t.founders.cta, go('/app/analyses')])}
-			<div use:reveal><FoundersCards lang={data.lang} /></div>
-			<div class="mt-20 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4" use:reveal>
-				{#each t.founders.gains as [g, d]}<div class="flex gap-3" data-stagger><span class="mt-0.5 text-good"><Icon name="check" size={18} /></span><div><p class="font-medium">{g}</p><p class="mt-1 text-sm leading-relaxed text-ink-2">{d}</p></div></div>{/each}
+			<div class="mb-14 grid gap-8 md:grid-cols-[1.3fr_1fr] md:items-end" use:reveal>
+				<div class="flex flex-col gap-5">
+					<span class="inline-flex items-center gap-2 self-start rounded-full border border-line px-3 py-1.5 text-xs text-ink-2">{t.how.label}</span>
+					<h2 class="display text-4xl sm:text-[52px]">{t.how.title} <span class="text-muted">{t.how.muted}</span></h2>
+				</div>
+				<div class="flex flex-col items-start gap-5 md:pb-2">
+					<p class="leading-relaxed text-ink-2">{t.how.intro}</p>
+					<a href={go('/app/analyses')} class="btn btn-primary">{wl ? w.cta : t.how.cta}</a>
+				</div>
 			</div>
+			{#key data.lang}<HowStory lang={data.lang} />{/key}
 		</section>
 
+		<!-- ============ PRICING ============ -->
 		<section id="pricing" class="scroll-mt-6 py-24 sm:py-36 lg:py-44">
-			<div class="mb-14 flex flex-col items-center gap-5 text-center" use:reveal>
-				<span class="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink-2"><Icon name="bill" size={13} />{t.pricing.label}</span>
-				<h2 class="display text-4xl sm:text-[52px]">{t.pricing.title} <span class="text-muted">{t.pricing.muted}</span></h2>
-			</div>
-			<div class="mx-auto grid max-w-4xl gap-4 md:grid-cols-2" use:reveal>
-				<div class="flex flex-col gap-6 rounded-3xl border border-line p-9" data-stagger>
-					<p class="font-medium">{t.pricing.free}</p>
-					<p class="big text-6xl">€0</p>
-					<ul class="flex flex-col gap-3 text-sm text-ink-2">
-						{#each t.pricing.freeList as li}<li class="flex gap-2.5"><Icon name="check" size={16} />{fill(li, { a: PRICE.freeAnalyses })}</li>{/each}
-					</ul>
-					<a href={go('/signup')} class="btn btn-ghost mt-auto py-3">{t.pricing.freeCta}</a>
+			<div class="grid gap-10 md:grid-cols-[1fr_1fr] md:items-center">
+				<div use:reveal>
+					<h2 class="display text-4xl sm:text-[52px]">{L.pricing.title}</h2>
+					<p class="mt-5 max-w-md leading-relaxed text-ink-2">{L.pricing.text}</p>
 				</div>
-				<div class="flex flex-col gap-6 rounded-3xl border border-ink bg-[#fafaf8] p-9 ring-1 ring-ink" data-stagger>
-					<p class="font-medium">{t.pricing.full}</p>
-					<p><span class="big text-6xl">{amount}</span> <span class="text-muted">{t.pricing.perMonth}</span></p>
-					<ul class="flex flex-col gap-3 text-sm text-ink-2">
-						{#each t.pricing.fullList as li}<li class="flex gap-2.5"><Icon name="check" size={16} />{fill(li, { a: PRICE.paidAnalyses })}</li>{/each}
+				<div class="flex flex-col gap-5 rounded-[24px] border border-line p-8" use:reveal={{ delay: 150 }}>
+					<p><span class="big text-6xl">{amount}</span> <span class="text-muted">/ mo</span></p>
+					<ul class="flex flex-col gap-3 text-[15px]">
+						{#each L.pricing.perks as perk, i}<li class="flex gap-3" use:reveal={{ delay: 200 + i * 80 }}><span class="text-good">✓</span>{perk}</li>{/each}
 					</ul>
-					<a href={unlock} class="btn btn-primary mt-auto py-3">{t.pricing.fullCta}</a>
+					<a href={unlock} class="btn btn-primary self-start px-6 py-3">{wl ? w.cta : L.pricing.cta}</a>
 				</div>
 			</div>
 		</section>
 
+		<!-- ============ FAQ ============ -->
 		<section id="faq" class="grid scroll-mt-6 gap-12 py-24 sm:py-36 lg:py-44 md:grid-cols-[1fr_1.6fr]">
-			<div class="flex flex-col items-start gap-5" use:reveal>
-				<span class="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink-2"><Icon name="search" size={13} />{t.faq.label}</span>
-				<h2 class="display text-4xl sm:text-[52px]">{t.faq.title} <span class="text-muted">{t.faq.muted}</span></h2>
-				<p class="text-ink-2">{t.faq.anything} <a href="mailto:hello@getundercut.app" class="underline">hello@getundercut.app</a></p>
-			</div>
+			<h2 class="display text-4xl sm:text-[52px]" use:reveal>{L.faq.title}</h2>
 			<div use:reveal={{ delay: 100 }}>{#key data.lang}<Faq items={faq} />{/key}</div>
 		</section>
 	</main>
@@ -168,12 +241,12 @@
 	<footer class="mt-16 sm:mt-28">
 		<div class="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-8 px-5 py-16 sm:px-8 md:flex-row md:items-end">
 			<h2 class="display max-w-xl text-4xl sm:text-[56px]" use:reveal>{t.footer.title} <span class="text-muted">{t.footer.muted}</span></h2>
-			<a href={go('/app/analyses')} class="btn btn-primary px-6 py-3 text-base" use:reveal={{ delay: 120 }}>{t.footer.cta}</a>
+			<a href={go('/app/analyses')} class="btn btn-primary px-6 py-3 text-base" use:reveal={{ delay: 120 }}>{wl ? w.cta : t.footer.cta}</a>
 		</div>
 		<div class="mx-auto grid max-w-[1200px] gap-10 px-5 py-10 text-sm sm:grid-cols-2 sm:px-8 md:grid-cols-4">
 			<div class="flex flex-col gap-3"><p class="font-medium">Undercut</p><p class="text-muted">{t.footer.tagline}</p></div>
-			<div class="flex flex-col gap-2.5"><p class="font-medium">{t.footer.product}</p><a href="#top" class="text-muted hover:text-ink">{t.nav.top}</a><a href="#how" class="text-muted hover:text-ink">{t.nav.how}</a><a href="#founders" class="text-muted hover:text-ink">{t.nav.founders}</a><a href="#pricing" class="text-muted hover:text-ink">{t.nav.pricing}</a></div>
-			<div class="flex flex-col gap-2.5"><p class="font-medium">{t.footer.account}</p><a href={go('/signup')} class="text-muted hover:text-ink">{t.footer.signup}</a><a href="/login" class="text-muted hover:text-ink">{t.footer.login}</a></div>
+			<div class="flex flex-col gap-2.5"><p class="font-medium">{t.footer.product}</p><a href="#top" class="text-muted hover:text-ink">{t.nav.top}</a><a href="#how" class="text-muted hover:text-ink">{t.nav.how}</a><a href="/launches" class="text-muted hover:text-ink">{t.nav.launches}</a><a href="#pricing" class="text-muted hover:text-ink">{t.nav.pricing}</a></div>
+			<div class="flex flex-col gap-2.5"><p class="font-medium">{t.footer.account}</p><a href={wl ? '/waitlist' : '/signup'} class="text-muted hover:text-ink">{wl ? w.cta : t.footer.signup}</a><a href="/login" class="text-muted hover:text-ink">{t.footer.login}</a></div>
 			<div class="flex flex-col gap-2.5"><p class="font-medium">{t.footer.contact}</p><a href="mailto:hello@getundercut.app" class="text-muted hover:text-ink">hello@getundercut.app</a><a href="/privacy" class="text-muted hover:text-ink">{t.footer.privacy}</a><a href="/terms" class="text-muted hover:text-ink">{t.footer.terms}</a></div>
 		</div>
 		<div class="overflow-hidden pt-6">
@@ -182,3 +255,23 @@
 		<p class="mx-auto max-w-[1200px] px-5 pt-4 pb-6 text-xs text-muted sm:px-8">© {new Date().getFullYear()} Undercut</p>
 	</footer>
 </div>
+
+<style>
+	.row-in {
+		animation: rowin 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+		animation-delay: var(--d);
+		animation-timeline: view();
+		animation-range: entry 0% entry 60%;
+	}
+	@keyframes rowin {
+		from {
+			opacity: 0;
+			transform: translateY(14px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.row-in {
+			animation: none;
+		}
+	}
+</style>

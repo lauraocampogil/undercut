@@ -4,6 +4,7 @@ import { count, storeScreens } from './reviewdb.ts';
 import { listProducts, productSlug } from './public.ts';
 import { cachedTexts, labelsFor } from './translate.ts';
 import { signalOf } from '#lib/signal.ts';
+import { fixResult, lowStarShare, versionJump } from './impact.ts';
 
 const COLORS = ['#111111', '#2f6fed', '#f08a24', '#18a058', '#8b5cf6', '#e5484d'];
 export const MAX_TRANSLATE = 60; // reviews translated per topic
@@ -63,12 +64,15 @@ export async function itemView(a: Analysis, themeId: string, save: () => void | 
 		share: total ? Math.round((n / total) * 100) : 0,
 		delta: a.watch && base != null ? n - base : null,
 		signal: signalOf(n),
+		low: lowStarShare(a.main, t.id),
+		jump: versionJump(a.main, t.id),
 		reviews,
 		untranslated: lang === 'en' ? 0 : reviews.slice(0, MAX_TRANSLATE).filter((r) => !r.translated).length + (how ? how.proof.filter((id) => !texts[id]).length : 0),
 		others,
 		insight: a.insights?.[insightKey(t.id, lang)] ?? null,
 		claimed: Boolean(a.claimed),
-		fix: a.main.fixes?.[t.id] ?? null
+		fix: a.main.fixes?.[t.id] ?? null,
+		done: fixResult(a.main, t.id)
 	};
 }
 export const howKey = (themeId: string, lang: string) => `${themeId}|${lang}`;

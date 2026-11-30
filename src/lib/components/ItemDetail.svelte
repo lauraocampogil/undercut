@@ -89,6 +89,19 @@
 		<div class="rounded-[18px] p-5" style="background:{data.signal.bg};color:{data.signal.fg}"><p class="text-xs">{T.signal}</p><p class="big mt-1.5 text-[38px] leading-none">{t.signal[data.signal.label] ?? data.signal.label}</p></div>
 	</section>
 
+	{#if data.low || data.jump}
+		<section class="card flex flex-col gap-2.5 p-6">
+			<p class="text-xs font-semibold tracking-wider text-muted uppercase">{T.costTitle}</p>
+			{#if data.low}
+				<div class="flex items-center gap-4">
+					<span class="h-2.5 w-40 shrink-0 overflow-hidden rounded-full bg-[#f1f1ee]"><span class="block h-full rounded-full bg-bad" style="width:{data.low.pct}%"></span></span>
+					<p class="text-[15px]">{T.costLow(data.low.pct, data.low.n, data.low.of)}</p>
+				</div>
+			{/if}
+			<p class="text-[15px] {data.jump ? 'text-bad' : 'text-ink-2'}">{data.jump ? T.costJump(data.jump.version, data.jump.from, data.jump.to) : T.costNoJump}</p>
+		</section>
+	{/if}
+
 	{#if data.insight}
 		<section class="grid gap-3.5 lg:grid-cols-3">
 			<div class="card flex flex-col gap-3 p-6 lg:col-span-2">
@@ -128,7 +141,7 @@
 				<div class="flex flex-wrap items-center justify-between gap-3">
 					<p class="text-[14px] text-good">{T.best(data.best.name, data.best.n === 0)}</p>
 					<span class="flex gap-3 text-[13px] font-medium">
-						{#if data.best.inDb}<a href="/app/database/{data.best.slug}" class="underline">{T.seeIn(data.best.name)}</a>{/if}
+						{#if data.best.inDb}<a href="/p/{data.best.slug}" class="underline">{T.seeIn(data.best.name)}</a>{/if}
 						{#if data.best.store}<a href={data.best.store} target="_blank" rel="noopener" class="text-muted underline">{T.storeOpen}</a>{/if}
 					</span>
 				</div>
@@ -191,11 +204,35 @@
 		{/if}
 	</section>
 
-	{#if canFix && data.claimed}
-		<form method="POST" action="?/fix" use:enhance class="card flex flex-wrap items-center gap-3 p-5 text-sm">
-			<span class="flex-1">{T.status}</span>
-			<select name="status" class="select input w-auto" value={data.fix?.status ?? 'none'}>{#each Object.entries(T.statuses) as [v, l]}<option value={v}>{l}</option>{/each}</select>
-			<button class="btn btn-primary">{T.save}</button>
-		</form>
+	{#if canFix}
+		{@const d = data.done}
+		<section class="card flex flex-col gap-4 p-6 {d?.state === 'worked' ? 'border-[#bfe3c8] bg-[#f3faf5]' : ''}">
+			{#if d}
+				<div class="flex flex-wrap items-center gap-3">
+					<span class="grid size-9 place-items-center rounded-full {d.state === 'worked' ? 'bg-good text-white' : d.state === 'same' ? 'bg-warn-bg text-warn' : 'bg-tile'}">{d.state === 'worked' ? '✓' : d.state === 'early' ? '…' : d.state === 'better' ? '↘' : '='}</span>
+					<p class="flex-1 font-medium">{T.doneOn(new Date(d.at).toLocaleDateString(t.locale, { day: 'numeric', month: 'long' }))}</p>
+					<form method="POST" action="?/done" use:enhance><input type="hidden" name="undo" value="1" /><button class="text-xs text-muted underline">{T.undo}</button></form>
+				</div>
+				<p class="text-[15px] {d.state === 'worked' ? 'text-good' : d.state === 'same' ? 'text-warn' : 'text-ink-2'}">
+					{d.state === 'early' ? T.doneEarly(d.days, d.since) : d.state === 'worked' ? T.doneWorked(d.before, d.after) : d.state === 'better' ? T.doneBetter(d.before, d.after) : T.doneSame(d.before, d.after)}
+				</p>
+				{#if d.state !== 'early'}
+					{@const max = Math.max(d.before, d.after, 0.1)}
+					<div class="grid max-w-md grid-cols-[110px_1fr_48px] items-center gap-x-3 gap-y-2 text-xs text-muted">
+						<span>{T.perMonthBefore}</span><span class="h-2 overflow-hidden rounded-full bg-[#f1f1ee]"><span class="block h-full rounded-full bg-bad" style="width:{(d.before / max) * 100}%"></span></span><span class="text-right tabular-nums">{d.before}%</span>
+						<span>{T.perMonthAfter}</span><span class="h-2 overflow-hidden rounded-full bg-[#f1f1ee]"><span class="block h-full rounded-full {d.state === 'same' ? 'bg-warn' : 'bg-good'}" style="width:{(d.after / max) * 100}%"></span></span><span class="text-right tabular-nums">{d.after}%</span>
+					</div>
+				{/if}
+			{:else}
+				<div class="flex flex-col gap-1">
+					<p class="text-lg font-medium tracking-tight">{T.doneAsk}</p>
+					<p class="max-w-2xl text-sm text-ink-2">{T.doneHint}</p>
+				</div>
+				<form method="POST" action="?/done" use:enhance class="flex flex-wrap items-end gap-3">
+					<label class="flex flex-col gap-1 text-xs text-muted">{T.doneDate}<input type="date" name="at" value={new Date().toISOString().slice(0, 10)} max={new Date().toISOString().slice(0, 10)} class="input w-auto" /></label>
+					<button class="btn btn-primary">{T.doneBtn}</button>
+				</form>
+			{/if}
+		</section>
 	{/if}
 </div>

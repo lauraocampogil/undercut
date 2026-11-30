@@ -2,7 +2,7 @@ import { sendEmail } from '#lib/server/email.ts';
 import { welcomeEmail } from '#lib/server/mails.ts';
 import { tierOfRow, langOfRow } from '#lib/server/beta-invite.ts';
 import { beginVerify } from '#lib/server/login-code.ts';
-import { welcomeSubject, unsubscribeLink } from '#lib/server/mails.ts';
+import { welcomeSubject, unsubscribeLink, makerSubject, makerEmail } from '#lib/server/mails.ts';
 import * as env from '$app/env/private';
 import { redirect } from '@sveltejs/kit';
 import { exchangeCode, googleIdentity } from '#lib/server/google.ts';
@@ -14,10 +14,12 @@ import { markJoined, rowByCode } from '#lib/server/beta.ts';
 
 export const GET = async ({ url, cookies, locals }) => {
 	const mode = cookies.get('oauth_mode') === 'login' ? 'login' : 'data';
-	const next = cookies.get('oauth_next') || (mode === 'login' ? '/app/analyses' : '/app/settings/advanced');
+	const next = cookies.get('oauth_next') || '/app/breakdowns';
 	const invite = cookies.get('oauth_invite');
 	const beta = cookies.get('oauth_beta');
-	for (const k of ['oauth_next', 'oauth_mode', 'oauth_invite', 'oauth_beta']) cookies.delete(k, { path: '/' });
+	const maker = cookies.get('oauth_maker') === '1';
+	const consent = cookies.get('oauth_consent') === '1';
+	for (const k of ['oauth_next', 'oauth_mode', 'oauth_invite', 'oauth_beta', 'oauth_maker', 'oauth_consent']) cookies.delete(k, { path: '/' });
 	const back = (q: string) => (mode === 'login' ? `/login?${q}` : `${next}${next.includes('?') ? '&' : '?'}${q}`);
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
@@ -58,21 +60,22 @@ export const GET = async ({ url, cookies, locals }) => {
 				redirect(303, await beginVerify(cookies, u.email, ws, u.role === 'client' && u.clientId ? `/app/clients/${u.clientId}` : next, secure));
 			}
 			// c) new agency: open sign-up (a beta invitation only pre-fills the agency name)
-			if (env.WAITLIST === 'on' && !beta) redirect(303, '/waitlist');
+			if (env.WAITLIST === 'on' && !beta && !maker) redirect(303, '/waitlist');
 			const r = beta ? await rowByCode(beta) : null;
 			const row = r && r.status !== 'joined' ? r : null;
 			const gLang = langOfRow(row) ?? (['fr', 'es'].includes(cookies.get('lang') ?? '') ? (cookies.get('lang') as 'fr' | 'es') : 'en');
 			const nws = await createWorkspace(id.name || id.email);
 			await addLogin(id.email, nws);
 			await inWorkspace(nws, () => {
-				saveAccount({ name: id.name, email: id.email, language: gLang, googleLogin: true, beta: tierOfRow(row) === 'free' || undefined, founder: tierOfRow(row) === 'founder' || undefined, freeUntil: tierOfRow(row) === 'founder' ? new Date(Date.now() + 30 * 864e5).toISOString() : undefined });
+				saveAccount({ name: id.name, email: id.email, language: gLang, googleLogin: true, maker: (maker && !row) || undefined, marketing: consent || undefined, marketingAt: consent ? new Date().toISOString() : undefined, beta: tierOfRow(row) === 'free' || undefined, founder: tierOfRow(row) === 'founder' || undefined, freeUntil: tierOfRow(row) === 'founder' ? new Date(Date.now() + 30 * 864e5).toISOString() : undefined });
 				saveAgency({ ...getAgency(), name: id.name || id.email });
 				writeData('clients.json', []);
 				startSession(cookies, id.email, secure);
 			});
 			if (row) await markJoined(beta!, nws);
-			void sendEmail(id.email, welcomeSubject(gLang), welcomeEmail(id.name, id.email, gLang), unsubscribeLink(id.email));
-			redirect(303, next.startsWith('/app') ? next : '/app/analyses');
+			if (maker && !row) void sendEmail(id.email, makerSubject(gLang), makerEmail(id.name, id.email, gLang), unsubscribeLink(id.email));
+			else void sendEmail(id.email, welcomeSubject(gLang), welcomeEmail(id.name, id.email, gLang), unsubscribeLink(id.email));
+			redirect(303, next.startsWith('/app') ? next : maker ? '/app/story' : '/app/breakdowns');
 		}
 		// 1) accepting an invitation
 		if (invite) {
@@ -87,7 +90,7 @@ export const GET = async ({ url, cookies, locals }) => {
 			saveAccount({ ...owner, name: id.name, email: id.email, googleLogin: true });
 			writeData('clients.json', listClients().filter((c) => !c.demo)); // a real workspace starts clean
 			startSession(cookies, id.email, secure);
-			redirect(303, next.startsWith('/app') ? next : '/app/analyses');
+			redirect(303, next.startsWith('/app') ? next : '/app/breakdowns');
 		}
 		// 3) owner or team member signing in
 		const u = findUser(id.email);

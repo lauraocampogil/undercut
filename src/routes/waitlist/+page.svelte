@@ -8,6 +8,15 @@
 
 	const t = $derived(WAIT[data.lang]);
 	const me = $derived(form?.done ? form.me : data.me);
+	const DOORS = {
+		en: { open: (l: number, d: string) => `Doors open · ${l} places left · closes ${d}`, next: (d: string) => `Doors closed · next opening ${d}`, closed: 'Doors closed · join the list for the next opening', bar: (g: number, n: number) => `${g} of ${n} places taken in this round` },
+		fr: { open: (l: number, d: string) => `Portes ouvertes · ${l} places restantes · ferme le ${d}`, next: (d: string) => `Portes fermées · prochaine ouverture le ${d}`, closed: 'Portes fermées · rejoignez la liste pour la prochaine ouverture', bar: (g: number, n: number) => `${g} places sur ${n} prises dans cette vague` },
+		es: { open: (l: number, d: string) => `Puertas abiertas · quedan ${l} plazas · cierra el ${d}`, next: (d: string) => `Puertas cerradas · próxima apertura el ${d}`, closed: 'Puertas cerradas · únete a la lista para la próxima apertura', bar: (g: number, n: number) => `${g} de ${n} plazas ocupadas en esta tanda` }
+	};
+	const day = (d: string) => new Date(d).toLocaleDateString(data.lang, { day: 'numeric', month: 'long' });
+	const D = $derived(DOORS[(data.lang as 'en' | 'fr' | 'es') ?? 'en']);
+	const dd = $derived(data.doors);
+	const pill = $derived(dd?.open ? D.open(Math.max(0, dd.seats - dd.given), dd.closesAt ? day(dd.closesAt) : '') : dd?.next ? D.next(day(dd.next)) : D.closed);
 	const link = $derived(me ? `${data.base}/waitlist?ref=${me.refCode}` : '');
 
 	let step = $state(0);
@@ -59,15 +68,19 @@
 
 <main class="mx-auto grid max-w-[1200px] gap-12 px-5 pt-14 pb-28 sm:px-8 lg:grid-cols-[1fr_1.15fr] lg:pt-20">
 	<section class="lg:sticky lg:top-28 lg:self-start">
-		<span class="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink-2">Early access{data.total > 0 ? ` · ${data.total}` : ''}</span>
+		<span class="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink-2"><span class="relative flex size-1.5">{#if dd?.open}<span class="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-70"></span>{/if}<span class="relative inline-flex size-1.5 rounded-full {dd?.open ? 'bg-good' : 'bg-[#c4c4bf]'}"></span></span>{pill}</span>
 		<h1 class="display mt-7 text-4xl sm:text-[56px]">{t.title}</h1>
 		<p class="mt-6 max-w-lg text-lg leading-relaxed text-ink-2">{t.sub}</p>
 		<ul class="mt-8 flex flex-col gap-3">
 			{#each t.perks as p}<li class="flex items-center gap-3 text-[15px]"><span class="grid size-6 place-items-center rounded-full bg-ink text-xs text-white">✓</span>{p}</li>{/each}
 		</ul>
 		<div class="mt-10 max-w-md">
-			<div class="h-2 overflow-hidden rounded-full bg-tile"><div class="h-full rounded-full bg-ink transition-all duration-700" style="width:{Math.min(100, ((me?.total ?? data.total) / PRICE.openAt) * 100)}%"></div></div>
-			<p class="mt-2 text-sm text-ink-2">{fill(t.progress, { n: Math.min(me?.total ?? data.total, PRICE.openAt), max: PRICE.openAt })}</p>
+			{#if dd?.open}
+				<div class="grid gap-1" style="grid-template-columns:repeat(30,minmax(0,1fr))" aria-hidden="true">
+					{#each Array(Math.min(60, dd.seats)) as _, i}<span class="h-2 rounded-full {i < dd.given ? 'bg-ink' : 'bg-tile'}"></span>{/each}
+				</div>
+				<p class="mt-2 text-sm text-ink-2">{D.bar(dd.given, dd.seats)}</p>
+			{/if}
 		</div>
 		{#if data.inviter && !me}<p class="mt-8 text-sm text-ink-2">{data.inviter} invited you.</p>{/if}
 	</section>
@@ -82,7 +95,7 @@
 					<p class="big mt-1 text-7xl">#{me.place}</p>
 					<p class="mt-1 text-sm text-muted">{t.of} {me.total}{me.friends ? ` · ${me.friends} ${t.friends}` : ''}</p>
 				</div>
-				<p class="rounded-2xl px-4 py-3 text-sm {me.place <= PRICE.freeSeats + PRICE.founderSeats ? 'bg-good-bg text-good' : 'bg-tile text-ink-2'}">{me.place <= PRICE.freeSeats + PRICE.founderSeats ? t.founder : t.regular}</p>
+				<p class="rounded-2xl bg-tile px-4 py-3 text-sm text-ink-2">{t.founder}</p>
 				<p class="text-[15px] text-ink-2">{t.moveUp}</p>
 				<div class="flex flex-col gap-2 sm:flex-row">
 					<input class="input flex-1 text-sm" readonly value={link} onfocus={(e) => e.currentTarget.select()} />
@@ -93,7 +106,6 @@
 					<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url={encodeURIComponent(link)}">LinkedIn</a>
 					<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text={shareText}%20{encodeURIComponent(link)}">WhatsApp</a>
 				</div>
-				<a href="/app/analyses" class="text-sm underline">{t.tryNow} →</a>
 			</div>
 		{:else}
 			<ol class="flex gap-2" aria-label="Progress">

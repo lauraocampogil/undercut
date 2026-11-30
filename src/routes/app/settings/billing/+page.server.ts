@@ -1,6 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { getAccount, getBilling } from '#lib/server/store.ts';
-import { checkoutUrl, confirmCheckout, isFounder, portalUrl, stripeReady, syncSubscription } from '#lib/server/billing.ts';
+import { checkoutUrl, confirmCheckout, isFounder, portalUrl, stripeReady, subscriptionInfo, syncSubscription } from '#lib/server/billing.ts';
+import { listAnalyses } from '#lib/server/reviewdb.ts';
+import { listProducts } from '#lib/server/public.ts';
 import { PRICE } from '#lib/pricing.ts';
 import { db, dbOn } from '#lib/server/db.ts';
 import { readData, writeData } from '#lib/server/store.ts';
@@ -12,7 +14,13 @@ export const load = async ({ url, locals }) => {
 	else await syncSubscription();
 	const b = getBilling();
 	const acc = getAccount();
-	return { lifetime: Boolean(acc.beta), freeUntil: acc.freeUntil && Date.now() < Date.parse(acc.freeUntil) ? acc.freeUntil : null, founder: await isFounder(locals.user?.email), notified: readData<boolean>('notify-paid.json', false), full: b.plan !== 'trial', hasCustomer: Boolean(b.customerId), stripe: stripeReady(), status, price: PRICE };
+	// usage today, counted like the analyses page (from the log)
+	const today = new Date().toISOString().slice(0, 10);
+	const full = b.plan !== 'trial' || Boolean(acc.beta) || Boolean(acc.freeUntil && Date.now() < Date.parse(acc.freeUntil));
+	const log = readData<{ at: string; cached: boolean }[]>('analysis-log.json', []).filter((u) => u.at.slice(0, 10) === today);
+	const used = log.filter((u) => !full || !u.cached).length;
+	const usage = { used, limit: full ? PRICE.paidAnalyses : PRICE.freeAnalyses, products: listAnalyses().length, database: (await listProducts().catch(() => [])).length };
+	return { usage, sub: await subscriptionInfo(), lifetime: Boolean(acc.beta), freeUntil: acc.freeUntil && Date.now() < Date.parse(acc.freeUntil) ? acc.freeUntil : null, founder: await isFounder(locals.user?.email), notified: readData<boolean>('notify-paid.json', false), full: b.plan !== 'trial', hasCustomer: Boolean(b.customerId), stripe: stripeReady(), status, price: PRICE };
 };
 
 export const actions = {

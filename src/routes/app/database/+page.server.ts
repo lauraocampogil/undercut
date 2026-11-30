@@ -1,19 +1,12 @@
 import { listProducts, lockRows } from '#lib/server/public.ts';
 import { fullAccess } from '#lib/server/access.ts';
-import { translateLabels } from '#lib/server/translate.ts';
-import { langOf } from '#lib/app-i18n.ts';
 
 // The whole database inside the app. Free accounts see 15 products; the others are listed blurred, without
 // names, icons or complaints (that data never leaves the server).
-export const load = async ({ locals, cookies }) => {
+export const load = async ({ locals }) => {
 	const full = fullAccess(locals);
 	const all = await listProducts();
-	let rows = lockRows(all, full).map((r, i) => ({ ...r, rank: i + 1 }));
-	const lang = langOf(cookies);
-	if (lang !== 'en') {
-		const tr = await translateLabels(rows.filter((r) => !r.locked && r.stats.topComplaint).map((r) => r.stats.topComplaint!.label), lang).catch(() => ({}) as Record<string, string>);
-		rows = rows.map((r) => (r.stats.topComplaint && tr[r.stats.topComplaint.label] ? { ...r, stats: { ...r.stats, topComplaint: { ...r.stats.topComplaint, label: tr[r.stats.topComplaint.label] } } } : r));
-	}
+	const rows = lockRows(all, full).map((r, i) => ({ ...r, rank: i + 1 }));
 
 	// categories: how many products, and the average share of bad reviews (computed on all products, names never sent)
 	const cats = new Map<string, { n: number; sum: number; rated: number }>();

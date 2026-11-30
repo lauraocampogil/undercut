@@ -3,19 +3,19 @@ export type Lang = 'en' | 'fr' | 'es';
 export const LANGS: Lang[] = ['en', 'fr', 'es'];
 
 const en = {
-	nav: { top: 'Top 100', how: 'How it works', founders: 'For founders', pricing: 'Pricing', openApp: 'Open the app', login: 'Log in', add: 'Add a product' },
-	hero: { pill: 'Free to start · no card needed', h1a: 'See what users hate.', h1b: 'Build what they want.', sub: 'Undercut reads the App Store, Google Play, Hacker News and GitHub for any product and its competitors, and sorts what people complain about.', placeholder: 'notion.so, an App Store link, or a name', cta: 'Analyze free', products: 'products', reviews: 'reviews read', sources: 'sources' },
-	marquee: 'Some of the {n} products in the database',
+	nav: { idea: 'Idea of the day', top: 'Case studies', launches: 'Launches', cases: 'Case studies', how: 'How it works', founders: 'For founders', pricing: 'Pricing', openApp: 'Open the app', login: 'Log in', add: 'Get started' },
+	hero: { pill: 'Free to start · no card needed', h1a: 'See what users hate.', h1b: 'Build what they want.', sub: 'Undercut reads the App Store, Google Play, Hacker News and GitHub for any product and its competitors, and sorts what people complain about.', placeholder: 'notion.so, an App Store link, or a name', cta: 'Analyze free', products: 'apps broken down', reviews: 'reviews read', sources: 'sources' },
+	marquee: 'Some of the {n} apps broken down on Undercut',
 	top: { label: 'Top 100', title: 'The products users', muted: 'complain about most.', intro: 'Sorted by share of bad reviews. Open any product to see its complaints, its reviews and its 3 competitors. The first 15 are free.', cta: 'See the full database' },
 	list: { product: 'Product', complaint: '#1 complaint', bad: 'Bad reviews', fix: 'Fix score', notClaimed: 'Not claimed', more: '{n} more products', moreText: '— unlock the full database to see every product, its complaints and its competitors.', unlock: 'Unlock the database', empty: 'The top 100 is being added. Come back in a few minutes.', hidden: 'Hidden product', hiddenComplaint: 'Hidden complaint' },
 	how: {
-		label: 'How it works', title: 'From a link', muted: 'to a clear answer.', intro: 'Paste a product. In about a minute you see what its users and its competitors’ users complain about. Nothing to set up.', cta: 'Analyze a product',
+		label: 'How it works', title: 'From a kind of app', muted: 'to an idea with proof.', intro: 'Type the kind of app you want to build. In about a minute you see what its users keep asking for, and what nobody does well.', cta: 'Explore a market',
 		steps: [
-			{ title: 'Paste a product', text: 'A website, an App Store or Google Play link, or just a name. Undercut finds the product and its 3 closest competitors.' },
-			{ title: 'We read what users say', text: 'The most recent reviews from the App Store and Google Play, comments from Hacker News and GitHub issues, for all four products.' },
-			{ title: 'You compare by topic', text: 'Complaints and praise grouped by what people talk about, side by side. Click any number to read the reviews behind it.' }
+			{ title: 'Type a kind of app', text: 'Habit tracker, recipe app, CRM for freelancers… Undercut finds the leading app of that market and 3 similar ones.' },
+			{ title: 'We read what users say', text: 'Thousands of recent reviews from the App Store and Google Play, plus Hacker News and GitHub, for all four apps.' },
+			{ title: 'You see the gaps', text: 'What users ask for in several apps at once, ranked, with the real reviews behind every number.' }
 		],
-		pasteAny: 'Paste any product', found: 'Found:', reading: 'Reading reviews and posts', perTopic: 'Mentions per topic', you: 'Your app', comp: 'Competitor', analyze: 'Analyze', topics: ['Too expensive', 'Sync fails', 'Hard to use']
+		pasteAny: 'Type a kind of app', found: 'Found:', reading: 'Reading reviews and posts', perTopic: 'Users asking for it', you: 'Leader', comp: 'Similar app', analyze: 'Explore', topics: ['Cancel in the app', 'Offline mode', 'Fewer pop-ups']
 	},
 	founders: {
 		label: 'For founders', title: 'Your users complain in public.', muted: 'Answer them.', intro: 'Claim your product, mark what you fixed, and let the reviews prove it. Claiming is free.', cta: 'Claim your product',
@@ -44,26 +44,26 @@ const en = {
 			['Can I cancel?', 'Yes, any time, from your account.']
 		]
 	},
-	footer: { title: 'Stop guessing', muted: 'what users want.', cta: 'Analyze a product', tagline: 'The database of what users hate.', product: 'Product', account: 'Account', contact: 'Contact', signup: 'Sign up', login: 'Log in', privacy: 'Privacy', terms: 'Terms' },
-	mock: { you: 'Your app', vs: 'vs 3 competitors · 412 reviews', byTheme: 'By theme', all: 'All reviews', complaint: 'Complaint', rows: ['Too expensive', 'Sync fails', 'Hard to use', 'Slow on Android'], quote: '“Great idea, but it costs too much for what it does.”', topic: 'Topic: Too expensive', fix: 'Fix score', month: 'Example' },
+	footer: { title: 'Stop guessing', muted: 'what to build.', cta: 'Join the list', tagline: 'Why the apps that work, work.', product: 'Product', account: 'Account', contact: 'Contact', signup: 'Sign up', login: 'Log in', privacy: 'Privacy', terms: 'Terms' },
+	mock: { you: 'Habit trackers', vs: '4 apps · 1,240 reviews', byTheme: 'By ask', all: 'All reviews', complaint: 'What users ask for', rows: ['Cancel in the app', 'Offline mode', 'Home widgets', 'Fewer pop-ups'], quote: '“I paid for a year and there is no way to cancel inside the app.”', topic: 'Ask: Cancel in the app', fix: 'Gap found', month: 'Example', big: '4/4', bigText: 'apps fail at it' },
 	meta: { title: 'Undercut — The database of what users hate', desc: 'The top 100 apps and SaaS and what their users complain about on the App Store, Google Play, Hacker News and GitHub — compared with their competitors.' }
 };
 type Dict = typeof en;
 
 const fr: Dict = {
-	nav: { top: 'Top 100', how: 'Comment ça marche', founders: 'Pour les fondateurs', pricing: 'Tarifs', openApp: 'Ouvrir l’app', login: 'Se connecter', add: 'Ajouter un produit' },
-	hero: { pill: 'Gratuit pour commencer · sans carte', h1a: 'Voyez ce que les utilisateurs détestent.', h1b: 'Construisez ce qu’ils veulent.', sub: 'Undercut lit l’App Store, Google Play, Hacker News et GitHub pour n’importe quel produit et ses concurrents, et trie ce dont les gens se plaignent.', placeholder: 'notion.so, un lien App Store ou un nom', cta: 'Analyser gratuitement', products: 'produits', reviews: 'avis lus', sources: 'sources' },
-	marquee: 'Quelques-uns des {n} produits de la base',
+	nav: { idea: 'Idée du jour', top: 'Études de cas', launches: 'Lancements', cases: 'Études de cas', how: 'Comment ça marche', founders: 'Pour les fondateurs', pricing: 'Tarifs', openApp: 'Ouvrir l’app', login: 'Se connecter', add: 'Commencer' },
+	hero: { pill: 'Gratuit pour commencer · sans carte', h1a: 'Voyez ce que les utilisateurs détestent.', h1b: 'Construisez ce qu’ils veulent.', sub: 'Undercut lit l’App Store, Google Play, Hacker News et GitHub pour n’importe quel produit et ses concurrents, et trie ce dont les gens se plaignent.', placeholder: 'notion.so, un lien App Store ou un nom', cta: 'Analyser gratuitement', products: 'apps décortiquées', reviews: 'avis lus', sources: 'sources' },
+	marquee: 'Quelques-unes des {n} apps décortiquées sur Undercut',
 	top: { label: 'Top 100', title: 'Les produits dont les utilisateurs', muted: 'se plaignent le plus.', intro: 'Classés par part d’avis négatifs. Ouvrez un produit pour voir ses plaintes, ses avis et ses 3 concurrents. Les 15 premiers sont gratuits.', cta: 'Voir toute la base' },
 	list: { product: 'Produit', complaint: 'Plainte n°1', bad: 'Avis négatifs', fix: 'Score de correction', notClaimed: 'Non revendiqué', more: '{n} produits de plus', moreText: '— débloquez la base complète pour voir chaque produit, ses plaintes et ses concurrents.', unlock: 'Débloquer la base', empty: 'Le top 100 est en cours d’ajout. Revenez dans quelques minutes.', hidden: 'Produit masqué', hiddenComplaint: 'Plainte masquée' },
 	how: {
-		label: 'Comment ça marche', title: 'D’un lien', muted: 'à une réponse claire.', intro: 'Collez un produit. En une minute environ, vous voyez de quoi se plaignent ses utilisateurs et ceux de ses concurrents. Rien à configurer.', cta: 'Analyser un produit',
+		label: 'Comment ça marche', title: 'D’un type d’app', muted: 'à une idée prouvée.', intro: 'Tapez le type d’app que vous voulez construire. En une minute environ, vous voyez ce que ses utilisateurs demandent sans cesse, et ce que personne ne fait bien.', cta: 'Explorer un marché',
 		steps: [
-			{ title: 'Collez un produit', text: 'Un site, un lien App Store ou Google Play, ou simplement un nom. Undercut trouve le produit et ses 3 concurrents les plus proches.' },
-			{ title: 'On lit ce que disent les utilisateurs', text: 'Les avis les plus récents de l’App Store et de Google Play, les commentaires de Hacker News et les issues GitHub, pour les quatre produits.' },
-			{ title: 'Vous comparez par sujet', text: 'Plaintes et compliments regroupés par sujet, côte à côte. Cliquez sur un chiffre pour lire les avis derrière.' }
+			{ title: 'Tapez un type d’app', text: 'Suivi d’habitudes, app de recettes, CRM pour freelances… Undercut trouve l’app leader de ce marché et 3 apps similaires.' },
+			{ title: 'Nous lisons ce que disent les utilisateurs', text: 'Des milliers d’avis récents de l’App Store et de Google Play, plus Hacker News et GitHub, pour les quatre apps.' },
+			{ title: 'Vous voyez les trous', text: 'Ce que les utilisateurs demandent dans plusieurs apps à la fois, classé, avec les vrais avis derrière chaque chiffre.' }
 		],
-		pasteAny: 'Collez n’importe quel produit', found: 'Trouvés :', reading: 'Lecture des avis et des posts', perTopic: 'Mentions par sujet', you: 'Votre app', comp: 'Concurrent', analyze: 'Analyser', topics: ['Trop cher', 'Sync en panne', 'Difficile à utiliser']
+		pasteAny: 'Tapez un type d’app', found: 'Trouvés :', reading: 'Lecture des avis et des posts', perTopic: 'Utilisateurs qui le demandent', you: 'Leader', comp: 'App similaire', analyze: 'Explorer', topics: ['Résilier dans l’app', 'Mode hors ligne', 'Moins de pop-ups']
 	},
 	founders: {
 		label: 'Pour les fondateurs', title: 'Vos utilisateurs se plaignent en public.', muted: 'Répondez-leur.', intro: 'Revendiquez votre produit, indiquez ce que vous avez corrigé et laissez les avis le prouver. C’est gratuit.', cta: 'Revendiquer mon produit',
@@ -92,25 +92,25 @@ const fr: Dict = {
 			['Puis-je résilier ?', 'Oui, à tout moment, depuis votre compte.']
 		]
 	},
-	footer: { title: 'Arrêtez de deviner', muted: 'ce que veulent vos utilisateurs.', cta: 'Analyser un produit', tagline: 'La base de ce que les utilisateurs détestent.', product: 'Produit', account: 'Compte', contact: 'Contact', signup: 'Créer un compte', login: 'Se connecter', privacy: 'Confidentialité', terms: 'Conditions' },
-	mock: { you: 'Votre app', vs: 'vs 3 concurrents · 412 avis', byTheme: 'Par sujet', all: 'Tous les avis', complaint: 'Plainte', rows: ['Trop cher', 'Sync en panne', 'Difficile à utiliser', 'Lent sur Android'], quote: '« Bonne idée, mais trop cher pour ce que ça fait. »', topic: 'Sujet : Trop cher', fix: 'Score de correction', month: 'Exemple' },
+	footer: { title: 'Arrêtez de deviner', muted: 'quoi construire.', cta: 'Rejoindre la liste', tagline: 'Pourquoi les apps qui marchent, marchent.', product: 'Produit', account: 'Compte', contact: 'Contact', signup: 'Créer un compte', login: 'Se connecter', privacy: 'Confidentialité', terms: 'Conditions' },
+	mock: { you: 'Suivi d’habitudes', vs: '4 apps · 1 240 avis', byTheme: 'Par demande', all: 'Tous les avis', complaint: 'Ce que demandent les utilisateurs', rows: ['Résilier dans l’app', 'Mode hors ligne', 'Widgets d’accueil', 'Moins de pop-ups'], quote: '« J’ai payé un an et impossible de résilier dans l’app. »', topic: 'Demande : résilier dans l’app', fix: 'Trou trouvé', month: 'Exemple', big: '4/4', bigText: 'apps échouent' },
 	meta: { title: 'Undercut — La base de ce que les utilisateurs détestent', desc: 'Le top 100 des apps et SaaS et ce dont leurs utilisateurs se plaignent sur l’App Store, Google Play, Hacker News et GitHub — comparés à leurs concurrents.' }
 };
 
 const es: Dict = {
-	nav: { top: 'Top 100', how: 'Cómo funciona', founders: 'Para fundadores', pricing: 'Precios', openApp: 'Abrir la app', login: 'Iniciar sesión', add: 'Añadir un producto' },
-	hero: { pill: 'Gratis para empezar · sin tarjeta', h1a: 'Mira lo que odian los usuarios.', h1b: 'Construye lo que quieren.', sub: 'Undercut lee el App Store, Google Play, Hacker News y GitHub de cualquier producto y sus competidores, y ordena de qué se queja la gente.', placeholder: 'notion.so, un enlace del App Store o un nombre', cta: 'Analizar gratis', products: 'productos', reviews: 'reseñas leídas', sources: 'fuentes' },
-	marquee: 'Algunos de los {n} productos de la base de datos',
+	nav: { idea: 'Idea del día', top: 'Case studies', launches: 'Lanzamientos', cases: 'Case studies', how: 'Cómo funciona', founders: 'Para fundadores', pricing: 'Precios', openApp: 'Abrir la app', login: 'Iniciar sesión', add: 'Empezar' },
+	hero: { pill: 'Gratis para empezar · sin tarjeta', h1a: 'Mira lo que odian los usuarios.', h1b: 'Construye lo que quieren.', sub: 'Undercut lee el App Store, Google Play, Hacker News y GitHub de cualquier producto y sus competidores, y ordena de qué se queja la gente.', placeholder: 'notion.so, un enlace del App Store o un nombre', cta: 'Analizar gratis', products: 'apps desmontadas', reviews: 'reseñas leídas', sources: 'fuentes' },
+	marquee: 'Algunas de las {n} apps desmontadas en Undercut',
 	top: { label: 'Top 100', title: 'Los productos de los que', muted: 'más se quejan los usuarios.', intro: 'Ordenados por porcentaje de malas reseñas. Abre un producto para ver sus quejas, sus reseñas y sus 3 competidores. Los 15 primeros son gratis.', cta: 'Ver toda la base de datos' },
 	list: { product: 'Producto', complaint: 'Queja n.º 1', bad: 'Malas reseñas', fix: 'Arreglos', notClaimed: 'Sin reclamar', more: '{n} productos más', moreText: '— desbloquea la base de datos completa para ver cada producto, sus quejas y sus competidores.', unlock: 'Desbloquear la base de datos', empty: 'Estamos añadiendo el top 100. Vuelve en unos minutos.', hidden: 'Producto oculto', hiddenComplaint: 'Queja oculta' },
 	how: {
-		label: 'Cómo funciona', title: 'De un enlace', muted: 'a una respuesta clara.', intro: 'Pega un producto. En un minuto ves de qué se quejan sus usuarios y los de sus competidores. Sin configurar nada.', cta: 'Analizar un producto',
+		label: 'Cómo funciona', title: 'De un tipo de app', muted: 'a una idea con pruebas.', intro: 'Escribe el tipo de app que quieres construir. En un minuto más o menos ves lo que sus usuarios piden una y otra vez, y lo que nadie hace bien.', cta: 'Explorar un mercado',
 		steps: [
-			{ title: 'Pega un producto', text: 'Una web, un enlace del App Store o de Google Play, o solo un nombre. Undercut encuentra el producto y sus 3 competidores más cercanos.' },
-			{ title: 'Leemos lo que dicen los usuarios', text: 'Las reseñas más recientes del App Store y Google Play, comentarios de Hacker News e issues de GitHub, para los cuatro productos.' },
-			{ title: 'Comparas por tema', text: 'Quejas y elogios agrupados por tema, lado a lado. Haz clic en un número para leer las reseñas que hay detrás.' }
+			{ title: 'Escribe un tipo de app', text: 'Hábitos, recetas, CRM para freelancers… Undercut encuentra la app líder de ese mercado y 3 parecidas.' },
+			{ title: 'Leemos lo que dicen los usuarios', text: 'Miles de reseñas recientes del App Store y Google Play, más Hacker News y GitHub, de las cuatro apps.' },
+			{ title: 'Ves los huecos', text: 'Lo que piden los usuarios en varias apps a la vez, ordenado, con las reseñas reales detrás de cada cifra.' }
 		],
-		pasteAny: 'Pega cualquier producto', found: 'Encontrados:', reading: 'Leyendo reseñas y posts', perTopic: 'Menciones por tema', you: 'Tu app', comp: 'Competidor', analyze: 'Analizar', topics: ['Demasiado caro', 'Falla la sincronización', 'Difícil de usar']
+		pasteAny: 'Escribe un tipo de app', found: 'Encontrados:', reading: 'Leyendo reseñas y posts', perTopic: 'Usuarios que lo piden', you: 'Líder', comp: 'App parecida', analyze: 'Explorar', topics: ['Cancelar en la app', 'Modo sin conexión', 'Menos pop-ups']
 	},
 	founders: {
 		label: 'Para fundadores', title: 'Tus usuarios se quejan en público.', muted: 'Respóndeles.', intro: 'Reclama tu producto, marca lo que has arreglado y deja que las reseñas lo demuestren. Reclamarlo es gratis.', cta: 'Reclamar mi producto',
@@ -139,8 +139,8 @@ const es: Dict = {
 			['¿Puedo cancelar?', 'Sí, cuando quieras, desde tu cuenta.']
 		]
 	},
-	footer: { title: 'Deja de adivinar', muted: 'lo que quieren tus usuarios.', cta: 'Analizar un producto', tagline: 'La base de datos de lo que odian los usuarios.', product: 'Producto', account: 'Cuenta', contact: 'Contacto', signup: 'Crear cuenta', login: 'Iniciar sesión', privacy: 'Privacidad', terms: 'Condiciones' },
-	mock: { you: 'Tu app', vs: 'vs 3 competidores · 412 reseñas', byTheme: 'Por tema', all: 'Todas las reseñas', complaint: 'Queja', rows: ['Demasiado caro', 'Falla la sincronización', 'Difícil de usar', 'Lento en Android'], quote: '«Buena idea, pero cuesta demasiado para lo que hace.»', topic: 'Tema: Demasiado caro', fix: 'Arreglos', month: 'Ejemplo' },
+	footer: { title: 'Deja de adivinar', muted: 'qué construir.', cta: 'Unirme a la lista', tagline: 'Por qué funcionan las apps que funcionan.', product: 'Producto', account: 'Cuenta', contact: 'Contacto', signup: 'Crear cuenta', login: 'Iniciar sesión', privacy: 'Privacidad', terms: 'Condiciones' },
+	mock: { you: 'Apps de hábitos', vs: '4 apps · 1.240 reseñas', byTheme: 'Por petición', all: 'Todas las reseñas', complaint: 'Lo que piden los usuarios', rows: ['Cancelar en la app', 'Modo sin conexión', 'Widgets de inicio', 'Menos pop-ups'], quote: '«Pagué un año y no hay forma de cancelar desde la app.»', topic: 'Petición: cancelar en la app', fix: 'Hueco encontrado', month: 'Ejemplo', big: '4/4', bigText: 'apps fallan' },
 	meta: { title: 'Undercut — La base de datos de lo que odian los usuarios', desc: 'El top 100 de apps y SaaS y de qué se quejan sus usuarios en el App Store, Google Play, Hacker News y GitHub — comparados con sus competidores.' }
 };
 

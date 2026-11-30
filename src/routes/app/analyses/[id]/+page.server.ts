@@ -1,9 +1,13 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { getAnalysis, saveAnalysis, removeAnalysis, refresh, fixVerified, fixScore, addCompetitor, type FixStatus } from '#lib/server/reviewdb.ts';
 import { summary, wants } from '#lib/server/report.ts';
-import { localize } from '#lib/server/translate.ts';
+import { localize, translateLabels } from '#lib/server/translate.ts';
+import { within } from '#lib/server/within.ts';
+import { redditAsksOf, isSearchingReddit } from '#lib/server/reddit-asks.ts';
+import { switches } from '#lib/server/impact.ts';
 import { langOf } from '#lib/app-i18n.ts';
-import { claimProduct, indexAnalysis, productSlug, saveIdeas, unclaimProduct } from '#lib/server/public.ts';
+import { claimProduct, getProduct, gapIdeaOf, indexAnalysis, listProducts, productSlug, saveIdeas, unclaimProduct } from '#lib/server/public.ts';
+import { moneyOf } from '#lib/server/money.ts';
 import { ideasError, makeIdeas } from '#lib/server/opportunities.ts';
 import { baseline } from '#lib/server/watch.ts';
 import { checkEmailCode, checkSite, emailCode, emailMatches, siteToken } from '#lib/server/claim-verify.ts';
@@ -13,9 +17,32 @@ import { failedAttempt, tooManyAttempts } from '#lib/server/auth.ts';
 export const load = async ({ params, locals, cookies }) => {
 	const a = getAnalysis(params.id);
 	if (!a) error(404, 'Analysis not found');
+	// one product = one page: its case study (the market searches keep their own report)
+	if (a.intent !== 'idea' && (await getProduct(productSlug(a.main.app)).catch(() => null))) redirect(303, `/app/p/${productSlug(a.main.app)}`);
 	const verified = Object.fromEntries(a.themes.map((t) => [t.id, fixVerified(a.main, t.id)]));
 	const slug = productSlug(a.main.app);
-	return { a, w: await localize(wants(a), a, langOf(cookies), () => saveAnalysis(a)), report: summary(a), verified, score: fixScore(a), slug, claim: { domain: a.main.app.domain ?? null, token: siteToken(wsOf(locals) ?? 'local', slug) } };
+	// real "I switched" sentences between this product and its 3 competitors (translated excerpts, kept in memory)
+	const lang = langOf(cookies);
+	const sw = switches(a);
+	const quotes = [...sw.lost, ...sw.won].flatMap((x) => x.quotes);
+	const apps = [a.main, ...a.competitors].map((x) => x.app);
+	// slow work (AI, other servers) never holds the page: what isn't ready in time comes with the next refresh
+	const topic = a.intent === 'idea' ? (a.market ?? '') : '';
+	const [tr, money, rows, gi, w, reddit] = await Promise.all([
+		lang !== 'en' && quotes.length ? within(translateLabels(quotes.map((q) => q.text), lang), 600, null) : Promise.resolve({} as Record<string, string>),
+		within(moneyOf(apps), 900, null),
+		listProducts().catch(() => []),
+		within(gapIdeaOf(slug), 600, null) as Promise<import('#lib/server/gap-idea.ts').GapIdea | null>,
+		within(localize(wants(a), a, lang, () => saveAnalysis(a)), 700, null),
+		topic ? redditAsksOf(topic).catch(() => null) : null
+	]);
+	for (const q of quotes) q.text = tr?.[q.text] ?? q.text;
+	const pages = rows.map((r) => r.slug).filter((s) => apps.some((x) => productSlug(x) === s));
+	const gl = gi ? (gi.l[lang as 'en' | 'fr' | 'es'] ?? gi.l.en) : null;
+	const gapIdea = gi && gl ? { kind: gi.kind, ...gl, raw: gi.l.en.title } : null;
+	const redditSearching = Boolean(topic) && !reddit && isSearchingReddit(topic);
+	const pending = !tr || !money || !gi || !w || redditSearching;
+	return { reddit, redditSearching, pending, gapIdea, money, pages, sw, a, w: w ?? wants(a), report: summary(a), verified, score: fixScore(a), slug, claim: { domain: a.main.app.domain ?? null, token: siteToken(wsOf(locals) ?? 'local', slug) } };
 };
 
 const need = (id: string) => {
@@ -128,7 +155,7 @@ export const actions = {
 		a.ideasAt = new Date().toISOString();
 		saveAnalysis(a);
 		await saveIdeas(productSlug(a.main.app), ideas).catch(() => null);
-		redirect(303, `/app/ideas?from=${encodeURIComponent(a.id)}`);
+		redirect(303, `/app/analyses/${encodeURIComponent(a.id)}`);
 	},
 	remove: async ({ params, locals }) => {
 		const a = need(params.id);

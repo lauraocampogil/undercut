@@ -35,7 +35,7 @@ export const actions = {
 		const email = String(f.get('email') ?? '').trim().toLowerCase();
 		const agency = String(f.get('name') ?? '').trim().slice(0, 120); // workspace name = the person's name
 		const next = String(f.get('next') ?? '');
-		const goTo = next.startsWith('/app') ? next : '/app/analyses';
+		const goTo = next.startsWith('/app') ? next : '/app/breakdowns';
 		const password = String(f.get('password') ?? '');
 		if (!name || !agency || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(400, { name, email, agency, error: 'Fill in your name and a valid email.' });
 		const problem = passwordProblem(password);

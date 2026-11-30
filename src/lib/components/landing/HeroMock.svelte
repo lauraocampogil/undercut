@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Hero illustration: what an analysis looks like (example data, not a real product).
+	// Hero illustration: what exploring a market looks like (example data, marked as an example).
 	import { SITE, type Lang } from '#lib/site-i18n.ts';
 	let { lang = 'en' as Lang }: { lang?: Lang } = $props();
 	const t = $derived(SITE[lang].mock);
@@ -42,7 +42,8 @@
 	<!-- fix card -->
 	<div class="float absolute -top-2 -right-3 w-48 rounded-2xl border border-line bg-white p-4 text-left text-sm sm:-right-8" style="--d:1.6s">
 		<p class="text-xs text-muted">{t.fix}</p>
-		<p class="mt-1 flex items-baseline gap-2"><span class="big text-3xl">58%</span><span class="text-xs text-good">{t.month}</span></p>
+		<p class="mt-1 flex items-baseline gap-2"><span class="big text-3xl">{t.big}</span><span class="text-xs text-bad">{t.bigText}</span></p>
+		<p class="mt-1 text-[11px] text-muted">{t.month}</p>
 		<div class="mt-3 flex h-8 items-end gap-1">
 			{#each [3, 4, 4, 5, 6, 6, 8, 9] as h, i}<span class="growh flex-1 rounded-sm {i > 5 ? 'bg-good/70' : 'bg-black/10'}" style="--h:{h * 3.5}px; --d:{600 + i * 60}ms"></span>{/each}
 		</div>

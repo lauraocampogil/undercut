@@ -19,12 +19,12 @@
 			{#if i === 0}
 				<p class="mb-4 text-sm text-muted">{t.pasteAny}</p>
 				<div class="flex items-center gap-2 rounded-2xl border border-line p-2">
-					<span class="typing flex-1 overflow-hidden px-3 py-2 whitespace-nowrap">notion.so</span>
+					<span class="typing flex-1 overflow-hidden px-3 py-2 whitespace-nowrap">habit tracker</span>
 					<span class="btn btn-primary">{t.analyze}</span>
 				</div>
 				<div class="mt-6 flex flex-wrap items-center gap-2 text-sm text-ink-2">
 					<span class="text-muted">{t.found}</span>
-					{#each ['Notion', 'Obsidian', 'Evernote', 'Coda'] as n, k}<span class="pop rounded-full border border-line px-3 py-1" style="--d:{900 + k * 150}ms">{n}</span>{/each}
+					{#each ['Habitica', 'Finch', 'Streaks', 'Fabulous'] as n, k}<span class="pop rounded-full border border-line px-3 py-1" style="--d:{900 + k * 150}ms">{n}</span>{/each}
 				</div>
 			{:else if i === 1}
 				<p class="mb-5 text-sm text-muted">{t.reading}</p>
@@ -39,7 +39,7 @@
 				</div>
 			{:else}
 				<p class="mb-5 text-sm text-muted">{t.perTopic}</p>
-				<div class="grid grid-cols-[1.3fr_repeat(4,1fr)] gap-x-4 gap-y-5 text-sm">
+				<div class="grid grid-cols-[1.3fr_repeat(4,minmax(0,1fr))] gap-x-2 gap-y-5 text-sm sm:gap-x-4">
 					<span></span>
 					{#each names as n, k}<span class="truncate text-xs {k === 0 ? 'font-semibold' : 'text-muted'}">{n}</span>{/each}
 					{#each demo as row, r}

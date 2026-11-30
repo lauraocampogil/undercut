@@ -64,12 +64,29 @@ export async function searchApps(term: string, cc: string) {
 	});
 }
 
+/** The apps of a market (a search term), most rated first: the leader is the first one. */
+export async function searchMarket(term: string, cc: string) {
+	return cached(`m|${term}|${cc}`, 3600_000, async () => {
+		const j = await get(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=software&country=${cc}&limit=15`);
+		return (j.results ?? [])
+			.map((a: any) => ({ id: String(a.trackId), name: a.trackName as string, count: Number(a.userRatingCount ?? 0) }))
+			.sort((x: { count: number }, y: { count: number }) => y.count - x.count);
+	});
+}
+
 type ChartKind = 'topfreeapplications' | 'toppaidapplications' | 'topgrossingapplications';
 async function chart(cc: string, kind: ChartKind, genreId?: string): Promise<string[]> {
 	return cached(`ch|${cc}|${kind}|${genreId ?? ''}`, 3 * 3600_000, async () => {
 		const j = await get(`https://itunes.apple.com/${cc}/rss/${kind}/limit=200${genreId ? `/genre=${genreId}` : ''}/json`);
 		return (j.feed?.entry ?? []).map((e: any) => String(e.id?.attributes?.['im:id'] ?? ''));
 	});
+}
+
+/** Place of an app in the US Top Grossing chart (top 200), in its category or overall. Null when it isn't in it. */
+export async function grossingRank(id: string, genreId?: string): Promise<number | null> {
+	const ids = await chart('us', 'topgrossingapplications', genreId);
+	const i = ids.indexOf(String(id));
+	return i >= 0 ? i + 1 : null;
 }
 
 export async function reviews(id: string, cc: string): Promise<Review[]> {

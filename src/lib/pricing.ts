@@ -4,7 +4,8 @@ export const PRICE = {
 	freeAnalyses: 3, // new analyses per day, free accounts
 	paidAnalyses: 10, // new analyses per day, full database (each new one costs AI)
 	founder: '€29/mo', // founding price for the first people on the waitlist
-	freeSeats: 20, // the first people who confirm their email: free during the beta
-	founderSeats: 30, // the next ones: founding price
+	freeSeats: 0, // no more free seats: the seats already given are kept (stored on each waitlist row)
+	founderSeats: 0, // no more founding price for new people (kept for those who already have it)
+	roundSeats: 60, // people let in at each opening (60 × €49 ≈ €2,940/month)
 	openAt: 50 // waitlist answers needed before opening
 };

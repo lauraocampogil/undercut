@@ -268,7 +268,7 @@ export const hasWeb = (c: Client) => clientType(c) !== 'app';
 export const hasApp = (c: Client) => clientType(c) !== 'web';
 
 // The signed-in person (MVP: one local account; production: Supabase Auth)
-export type Account = { name: string; email: string; language: 'en' | 'fr' | 'nl' | 'es'; passwordHash?: string; googleLogin?: boolean; beta?: boolean; founder?: boolean; freeUntil?: string; noEmails?: boolean };
+export type Account = { name: string; email: string; language: 'en' | 'fr' | 'nl' | 'es'; passwordHash?: string; googleLogin?: boolean; beta?: boolean; founder?: boolean; freeUntil?: string; noEmails?: boolean; maker?: boolean; marketing?: boolean; marketingAt?: string }; // maker: a free account made to launch an app (only Launches) · marketing: said yes to Undercut's emails
 export function getAccount(): Account {
 	return read<Account>('account.json', { name: 'Agency owner', email: '', language: 'en' });
 }

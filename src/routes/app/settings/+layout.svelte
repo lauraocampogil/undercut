@@ -10,7 +10,7 @@
 </script>
 
 <h1 class="display text-4xl sm:text-5xl">{S.title}</h1>
-<nav class="mt-4 flex gap-2">
-	{#each tabs as tb (tb.href)}<a href={tb.href} class="rounded-[10px] border px-4 py-2 text-sm {page.url.pathname === tb.href ? 'border-ink bg-white font-medium' : 'border-line bg-white text-ink-2'}">{tb.label}</a>{/each}
+<nav class="mt-5 flex w-fit gap-1 rounded-full bg-tile p-1">
+	{#each tabs as tb (tb.href)}<a href={tb.href} class="rounded-full px-4 py-2 text-sm transition {page.url.pathname === tb.href ? 'bg-white font-medium shadow-sm' : 'text-ink-2 hover:text-ink'}">{tb.label}</a>{/each}
 </nav>
 <div class="mt-6">{@render children()}</div>

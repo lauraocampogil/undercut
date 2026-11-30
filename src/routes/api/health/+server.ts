@@ -9,7 +9,7 @@ import { lastAiText, refresh, regroup } from '#lib/server/reviewdb.ts';
 import { ideasError, makeIdeas } from '#lib/server/opportunities.ts';
 
 // Dev only: is Claude reachable, and how long do the database queries take?
-export const GET = async ({ url, cookies }) => {
+export const GET = async ({ url, cookies, request }) => {
 	if (!dev) error(404);
 	if (url.searchParams.get('tpraw')) {
 		const r = await fetch(`https://www.trustpilot.com/review/${url.searchParams.get('tpraw')}?languages=all`, { headers: { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36', 'accept-language': 'en' } });
@@ -75,11 +75,178 @@ export const GET = async ({ url, cookies }) => {
 		return json({ n: l.length, hidden: l.filter((x) => x.hidden).length, names: l.map((x) => x.name) });
 	}
 	if (url.searchParams.get('analyze')) {
-		const { analyze, count } = await import('#lib/server/reviewdb.ts');
+		const { analyze, count, timings } = await import('#lib/server/reviewdb.ts');
 		const t = Date.now();
-		const a = await analyze(url.searchParams.get('analyze')!);
+		const ev: { at: number; stage: string; info: string }[] = [];
+		const a = await analyze(url.searchParams.get('analyze')!, undefined, undefined, (e) => ev.push({ at: (Date.now() - t) / 1000, stage: e.stage, info: JSON.stringify(e).slice(0, 160) }));
 		const top = a.themes.filter((x) => x.type === 'complaint').map((x) => ({ label: x.label, kind: x.kind, n: count(a.main, x.id), rivals: a.competitors.map((c) => count(c, x.id)) })).sort((x, y) => y.n - x.n).slice(0, 14);
-		return json({ s: (Date.now() - t) / 1000, product: a.main.app.name, competitors: a.competitors.map((c) => c.app.name), reviews: a.main.reviews.length, bad: a.main.reviews.filter((r) => !r.stars || r.stars <= 3).length, badShare: a.main.badShare, note: a.themeNote ?? null, top });
+		return json({ s: (Date.now() - t) / 1000, product: a.main.app.name, competitors: a.competitors.map((c) => c.app.name), reviews: a.main.reviews.length, bad: a.main.reviews.filter((r) => !r.stars || r.stars <= 3).length, badShare: a.main.badShare, note: a.themeNote ?? null, events: ev, timings, top });
+	}
+	if (url.searchParams.get('hosttest')) return json({ host: request.headers.get('host'), xf: request.headers.get('x-forwarded-host'), urlHost: url.host });
+	if (url.searchParams.get('domaintest')) {
+		const { resolveProduct, officialDomain } = await import('#lib/server/reviewdb.ts');
+		const out: Record<string, unknown> = {};
+		for (const t of url.searchParams.get('domaintest')!.split(',')) {
+			const app = await resolveProduct(t);
+			out[t] = app ? { name: app.name, typed: app.domain ?? null, official: await officialDomain(app) } : null;
+		}
+		return json(out);
+	}
+	if (url.searchParams.get('ideatest')) {
+		const { ideaOf } = await import('#lib/server/idea-of-day.ts');
+		const t = Date.now();
+		const i = await ideaOf();
+		return json({ s: (Date.now() - t) / 1000, idea: i });
+	}
+	if (url.searchParams.get('seedsmall')) {
+		const { seedSmall, smallJob } = await import('#lib/server/seed-small.ts');
+		const v = url.searchParams.get('seedsmall')!;
+		return json(v === 'status' ? smallJob : await seedSmall(Number(v) || 10));
+	}
+	if (url.searchParams.get('perf')) {
+		const pub = await import('#lib/server/public.ts');
+		const t = (n: string, a: number) => `${n} ${Date.now() - a}ms`;
+		const out: string[] = [];
+		let a = Date.now();
+		await pub.listProducts();
+		out.push(t('listProducts', a));
+		a = Date.now();
+		await pub.listProducts();
+		out.push(t('listProducts again', a));
+		a = Date.now();
+		await pub.getProduct('dribbleup');
+		out.push(t('getProduct', a));
+		a = Date.now();
+		await pub.readMeta('episodes', []);
+		out.push(t('readMeta', a));
+		a = Date.now();
+		const { syncSubscription } = await import('#lib/server/billing.ts');
+		await syncSubscription().catch(() => null);
+		out.push(t('syncSubscription', a));
+		a = Date.now();
+		const { ideaIfReady } = await import('#lib/server/idea-of-day.ts');
+		await ideaIfReady();
+		out.push(t('ideaIfReady', a));
+		return json(out);
+	}
+	if (url.searchParams.get('resetepisodes')) {
+		const { resetEpisodes } = await import('#lib/server/episodes.ts');
+		await resetEpisodes(url.searchParams.get('resetepisodes')!);
+		return json({ ok: true });
+	}
+	if (url.searchParams.get('mkplan')) {
+		const { setMyApp, makePlan } = await import('#lib/server/my-app.ts');
+		const t = Date.now();
+		try {
+			const { allWorkspaces, loadWorkspace } = await import('#lib/server/store.ts');
+			const { inWorkspace } = await import('#lib/server/context.ts');
+			const { clearMyApp } = await import('#lib/server/my-app.ts');
+			const ws = (await allWorkspaces())[0];
+			await loadWorkspace(ws, true);
+			const out = await inWorkspace(ws, async () => {
+				const me = await setMyApp(url.searchParams.get('mkplan')!);
+				const plan = me ? await makePlan(url.searchParams.get('lang') ?? 'es') : null;
+				clearMyApp(); // a test: leave the account as it was
+				return { me, plan };
+			});
+			return json({ s: (Date.now() - t) / 1000, ...out });
+		} catch (e) {
+			return json({ error: (e as Error).message, stack: (e as Error).stack?.slice(0, 600) });
+		}
+	}
+	if (url.searchParams.get('reddittest')) {
+		const { search } = await import('#lib/server/reddit-asks.ts');
+		const t = Date.now();
+		try {
+			const r = await search(url.searchParams.get('reddittest')!);
+			return json({ s: (Date.now() - t) / 1000, r });
+		} catch (e) {
+			return json({ s: (Date.now() - t) / 1000, error: (e as Error).message });
+		}
+	}
+	if (url.searchParams.get('researchtest')) {
+		const { research } = await import('#lib/server/research.ts');
+		const t = Date.now();
+		try {
+			const r = await research({ name: url.searchParams.get('researchtest')!, genre: url.searchParams.get('genre') ?? 'App', domain: url.searchParams.get('domain') });
+			return json({ s: (Date.now() - t) / 1000, r });
+		} catch (e) {
+			return json({ s: (Date.now() - t) / 1000, error: (e as Error).message });
+		}
+	}
+	if (url.searchParams.get('storytest')) {
+		const { writeStory } = await import('#lib/server/founder-story.ts');
+		const t = Date.now();
+		const w = await writeStory({ name: 'Test Run', genre: 'Health & Fitness' }, { name: 'Ana', link: '', revenue: '$300/month', started: 'I run every day and no app planned my long runs around my football training, so I built one in SvelteKit over 3 weekends.', firstUsers: 'I posted the beta in r/running and my club WhatsApp group, about 40 people tried it in the first week.', growth: 'TikTok videos of my own training plans, one per day.', stack: 'SvelteKit, Supabase, RevenueCat', advice: 'Ship in two weeks and talk to users every day.' });
+		return json({ s: (Date.now() - t) / 1000, w });
+	}
+	if (url.searchParams.get('plantest')) {
+		const { startPlan } = await import('#lib/server/start-plan.ts');
+		const t = Date.now();
+		const p = await startPlan({ idea: url.searchParams.get('plantest')! }, url.searchParams.get('lang') ?? 'es');
+		return json({ s: (Date.now() - t) / 1000, p });
+	}
+	if (url.searchParams.get('bdall')) {
+		const { breakdownAll, breakdownJob } = await import('#lib/server/public.ts');
+		return json(url.searchParams.get('bdall') === 'status' ? breakdownJob : await breakdownAll());
+	}
+	if (url.searchParams.get('bdtest')) {
+		const { breakdownOf } = await import('#lib/server/public.ts');
+		const out: Record<string, unknown> = {};
+		for (const slug of url.searchParams.get('bdtest')!.split(',')) out[slug] = await breakdownOf(slug, true).catch((e) => String(e));
+		return json(out);
+	}
+	if (url.searchParams.get('board')) {
+		const { board } = await import('#lib/server/ranking.ts');
+		const b = await board();
+		return json({ total: b.total, hasMoves: b.hasMoves, loved: b.loved.slice(0, 12).map((r) => `${r.rank}. ${r.name} ${r.happy}% (${r.reviews}) ${r.rating ?? ''}`), complained: b.complained.slice(0, 12).map((r) => `${r.rank}. ${r.name} ${r.happy}% · ${r.top ?? ''}`) });
+	}
+	if (url.searchParams.get('resolve')) {
+		const { resolveProduct } = await import('#lib/server/reviewdb.ts');
+		const out: Record<string, unknown> = {};
+		for (const t of url.searchParams.get('resolve')!.split(',')) out[t] = (await resolveProduct(t))?.name ?? null;
+		return json(out);
+	}
+	if (url.searchParams.get('market')) {
+		const { resolveMarket, resolveMarketApps } = await import('#lib/server/reviewdb.ts');
+		const { searchMarket } = await import('#lib/server/appstore.ts');
+		const terms = url.searchParams.get('market')!.split(',');
+		const out: Record<string, unknown> = {};
+		for (const t of terms) out[t] = { hits: (await searchMarket(t, 'us')).slice(0, 5).map((h: { name: string; count: number }) => `${h.name} (${h.count})`), leader: (await resolveMarket(t))?.name ?? null, niche: (await resolveMarketApps(t)).map((a) => a.name) };
+		return json(out);
+	}
+	if (url.searchParams.get('fomo')) {
+		const { seatsLeft } = await import('#lib/server/beta-invite.ts');
+		const { listProducts } = await import('#lib/server/public.ts');
+		const all = await listProducts();
+		return json({ seats: await seatsLeft(), recent24h: all.filter((r) => Date.now() - Date.parse(r.updatedAt) < 864e5).map((r) => `${r.app.name} ${r.updatedAt}`).slice(0, 10) });
+	}
+	if (url.searchParams.get('impact')) {
+		const { getProduct } = await import('#lib/server/public.ts');
+		const { wants } = await import('#lib/server/report.ts');
+		const { switches } = await import('#lib/server/impact.ts');
+		const p = await getProduct(url.searchParams.get('impact')!);
+		if (!p) return json({ error: 'no product' });
+		const w = wants(p.analysis);
+		const sw = switches(p.analysis);
+		if (url.searchParams.get('gaps')) {
+			const apps = [p.analysis.main, ...p.analysis.competitors];
+			const rows = w.list.filter((x) => x.kind !== 'reliability').map((x) => {
+				const counts = [x.n, ...x.others];
+				const shares = counts.map((n, i) => n / Math.max(1, apps[i].reviews.length));
+				return { label: x.label, counts, hit: counts.filter((n) => n >= 2).length, total: counts.reduce((s, n) => s + n, 0) };
+			});
+			return json({ apps: apps.map((x) => x.app.name), gaps: rows.filter((g) => g.hit >= 3 && g.total >= 10).map((g) => `${g.label} ${g.counts.join('/')}`), all: rows.slice(0, 12).map((g) => `${g.hit} ${g.counts.join('/')} ${g.label.slice(0, 50)}`), sizes: apps.map((x) => x.reviews.length) });
+		}
+		if (url.searchParams.get('doneAt')) {
+			const { fixResult } = await import('#lib/server/impact.ts');
+			const m = p.analysis.main;
+			return json(w.list.slice(0, 4).map((x) => {
+				m.fixes = { [x.id]: { status: 'fixed', at: url.searchParams.get('doneAt')! } };
+				return { label: x.label, r: fixResult(m, x.id) };
+			}));
+		}
+		return json({ name: p.analysis.main.app.name, comps: p.analysis.competitors.map((c) => c.app.name), top: w.list.slice(0, 8).map((x) => ({ label: x.label, n: x.n, low: x.low, jump: x.jump })), lost: sw.lost.map((x) => ({ name: x.name, n: x.n, q: x.quotes.map((q) => q.from + ': ' + q.text.slice(0, 110)) })), won: sw.won.map((x) => ({ name: x.name, n: x.n, q: x.quotes.map((q) => q.from + ': ' + q.text.slice(0, 110)) })) });
 	}
 	if (url.searchParams.get('peek')) {
 		const { getAnalysis } = await import('#lib/server/reviewdb.ts');

@@ -1,0 +1,118 @@
+	<!-- ============ HERO ============ -->
+	<header class="mx-auto flex max-w-[1200px] flex-col items-center px-5 pt-14 pb-12 text-center sm:px-8 lg:pt-24">
+		<a href="#top" class="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink-2" use:reveal>
+			<span class="relative flex size-1.5">{#if wl && seats}<span class="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-70"></span>{/if}<span class="relative inline-flex size-1.5 rounded-full bg-good"></span></span>{wl ? (seats?.pill ?? ST.closed) : L.hero.pill}
+		</a>
+		<h1 class="display mt-7 max-w-4xl text-5xl sm:text-[72px]" use:reveal={{ delay: 100 }}>{L.hero.h1a}<br /><span class="text-muted">{L.hero.h1b}</span></h1>
+		<p class="mt-6 max-w-2xl text-lg leading-relaxed text-ink-2" use:reveal={{ delay: 200 }}>{L.hero.sub}</p>
+		{#if wl}
+			<form method="GET" action="/waitlist" class="mt-8 flex w-full max-w-md flex-col gap-2 rounded-2xl border border-line p-1.5 sm:flex-row" use:reveal={{ delay: 300 }}>
+				<input name="email" type="email" required placeholder={w.ph} autocomplete="email" class="min-w-0 flex-1 rounded-xl px-4 py-3 outline-none" />
+				<button class="btn btn-primary px-6">{w.cta}</button>
+			</form>
+		{:else}
+			<div class="mt-8 flex flex-wrap justify-center gap-2" use:reveal={{ delay: 300 }}>
+				<a href="/app/add" class="btn btn-primary px-6 py-3">{L.hero.add}</a>
+				<a href="/app/analyses" class="btn btn-ghost px-6 py-3">{L.hero.watch}</a>
+			</div>
+		{/if}
+		{#if data.board}<p class="mt-5 text-sm text-muted" use:reveal={{ delay: 400 }}>{L.hero.stats(data.board.total, fmt(data.reviews))}</p>{/if}
+	</header>
+
+	<main class="mx-auto max-w-[1100px] px-5 sm:px-8">
+		<!-- ============ THE RANKING ============ -->
+		{#if data.board}
+			<section id="top" class="scroll-mt-24 pb-20" use:reveal>
+				<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+					<div class="flex gap-1 rounded-full bg-tile p-1" role="tablist" aria-label={t.nav.top}>
+						<button role="tab" aria-selected={tab === 'loved'} class="rounded-full px-4 py-2 text-sm transition {tab === 'loved' ? 'bg-white font-medium shadow-sm' : 'text-ink-2 hover:text-ink'}" onclick={() => (tab = 'loved')}>{L.tabs.loved}</button>
+						<button role="tab" aria-selected={tab === 'complained'} class="rounded-full px-4 py-2 text-sm transition {tab === 'complained' ? 'bg-white font-medium shadow-sm' : 'text-ink-2 hover:text-ink'}" onclick={() => (tab = 'complained')}>{L.tabs.complained} <span class="hidden text-muted sm:inline">· {L.tabs.complainedHint}</span></button>
+					</div>
+					<p class="text-xs text-muted">{L.newWeek}</p>
+				</div>
+				<div class="overflow-hidden rounded-[22px] border border-line bg-white">
+					<div class="grid grid-cols-[36px_1fr_90px] gap-4 border-b border-line px-5 py-3 text-xs text-muted md:grid-cols-[36px_1.3fr_1.6fr_110px_90px]">
+						<span>#</span><span>{L.cols.product}</span><span class="hidden md:block">{L.cols.ask}</span><span class="hidden text-right md:block">{L.cols.week}</span><span class="text-right">{L.cols.happy}</span>
+					</div>
+					{#each rows as r (r.slug)}
+						<a href="/p/{r.slug}" class="grid grid-cols-[36px_1fr_90px] items-center gap-4 border-b border-line px-5 py-3.5 transition last:border-0 hover:bg-[#fafaf8] md:grid-cols-[36px_1.3fr_1.6fr_110px_90px]">
+							<span class="big text-lg text-[#c4c4bf] tabular-nums">{r.rank}</span>
+							<span class="flex min-w-0 items-center gap-3">
+								<img src={r.icon} alt="" class="size-10 shrink-0 rounded-xl border border-line" loading="lazy" />
+								<span class="min-w-0">
+									<span class="flex items-center gap-1.5 truncate font-medium">{r.name}{#if r.verified}<span class="shrink-0 rounded-full bg-good-bg px-2 py-0.5 text-[11px] font-medium text-good" title={L.verifiedTip}>✓ {L.verified}</span>{/if}</span>
+									<span class="block truncate text-xs text-muted">{r.genre}</span>
+								</span>
+							</span>
+							<span class="hidden truncate text-sm text-ink-2 md:block">{r.top ?? ''}</span>
+							<span class="hidden text-right text-xs md:block {r.move && r.move > 0 ? 'text-good' : r.move && r.move < 0 ? 'text-bad' : 'text-muted'}">{r.move ? (r.move > 0 ? `▲ ${r.move}` : `▼ ${-r.move}`) : data.board.hasMoves ? '=' : ''}</span>
+							<span class="flex items-center justify-end gap-2">
+								<span class="hidden h-1.5 w-12 overflow-hidden rounded-full bg-tile sm:block"><span class="block h-full rounded-full {tone(r.happy)}" style="width:{r.happy}%"></span></span>
+								<span class="big w-12 text-right text-lg tabular-nums">{r.happy}%</span>
+							</span>
+						</a>
+					{/each}
+				</div>
+				<div class="mt-4 flex justify-center"><a href={go('/app/database')} class="btn btn-ghost">{L.seeAll(data.board.total)}</a></div>
+			</section>
+		{/if}
+
+		<!-- ============ HOW ============ -->
+		<section id="how" class="scroll-mt-24 py-16">
+			<h2 class="display text-4xl sm:text-[48px]" use:reveal>{L.how.title}</h2>
+			<ol class="mt-10 grid gap-4 md:grid-cols-3">
+				{#each L.how.steps as [title, text], i}
+					<li class="flex flex-col gap-3 rounded-[22px] border border-line p-6" use:reveal={{ delay: i * 100 }}>
+						<span class="grid size-9 place-items-center rounded-full bg-ink text-sm font-medium text-white">{i + 1}</span>
+						<p class="text-lg font-medium tracking-tight">{title}</p>
+						<p class="text-sm leading-relaxed text-ink-2">{text}</p>
+					</li>
+				{/each}
+			</ol>
+		</section>
+
+		<!-- ============ FOUNDERS ============ -->
+		<section id="founders" class="scroll-mt-24 py-16">
+			<div class="grid items-center gap-10 rounded-[28px] bg-ink p-8 text-white sm:p-12 md:grid-cols-[1.2fr_1fr]" use:reveal>
+				<div class="flex flex-col items-start gap-5">
+					<h2 class="display text-4xl sm:text-[48px]">{L.founders.title}</h2>
+					<p class="max-w-md text-white/70">{L.founders.text}</p>
+					<a href={go('/app/add')} class="rounded-full bg-white px-6 py-3 text-sm font-medium text-black">{L.founders.cta}</a>
+				</div>
+				<div class="flex flex-col items-start gap-3 md:items-center">
+					<p class="text-xs text-white/50">{L.founders.badge}</p>
+					{#if sample}
+						<div class="flex items-center rounded-full bg-[#1c1c1c] p-1 pl-4 ring-1 ring-white/15">
+							<span class="text-sm font-extrabold tracking-[-0.05em]">undercut</span>
+							<span class="ml-3 rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold text-[#1e7a3e]">✓ {sample.happy}% happy users</span>
+						</div>
+						<p class="text-xs text-white/40">{sample.name}</p>
+					{/if}
+				</div>
+			</div>
+		</section>
+
+		<!-- ============ PRICING ============ -->
+		<section id="pricing" class="scroll-mt-24 py-16">
+			<div class="grid gap-8 md:grid-cols-[1fr_1fr] md:items-center">
+				<div use:reveal>
+					<h2 class="display text-4xl sm:text-[48px]">{L.pricing.title}</h2>
+					<p class="mt-4 max-w-md text-ink-2">{L.pricing.text}</p>
+				</div>
+				<div class="flex flex-col gap-5 rounded-[22px] border border-line p-7" use:reveal={{ delay: 100 }}>
+					<p><span class="big text-5xl">{amount}</span> <span class="text-muted">/ mo</span></p>
+					<ul class="flex flex-col gap-2.5 text-[15px]">
+						{#each L.pricing.perks as perk}<li class="flex gap-3"><span class="text-good">✓</span>{perk}</li>{/each}
+					</ul>
+					<a href={unlock} class="btn btn-primary self-start px-6 py-3">{wl ? w.cta : L.pricing.cta}</a>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============ FAQ ============ -->
+		<section id="faq" class="grid scroll-mt-24 gap-10 py-16 md:grid-cols-[1fr_1.6fr]">
+			<h2 class="display text-4xl sm:text-[48px]" use:reveal>{L.faq.title}</h2>
+			<div use:reveal={{ delay: 100 }}>{#key data.lang}<Faq items={faq} />{/key}</div>
+		</section>
+	</main>
+

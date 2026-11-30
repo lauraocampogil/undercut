@@ -1,12 +1,11 @@
 import { redirect } from '@sveltejs/kit';
 import { authUrl, googleConfigured } from '#lib/server/google.ts';
 
-// /auth/google              → connect Google data (Analytics, Search Console, Maps, Tag Manager) — signed-in users only
 // /auth/google?mode=login   → sign in / sign up with Google (also ?invite=TOKEN to accept an invitation)
 // ?next=/path brings the user back where they started (same-site paths only).
 export const GET = ({ url, cookies, locals }) => {
-	const m = url.searchParams.get('mode');
-	const mode = m === 'login' ? 'login' : m === 'manage' ? 'manage' : 'data';
+	// Undercut only uses Google to sign in (connecting Google data was the old agency dashboard)
+	const mode = 'login' as const;
 	const next = url.searchParams.get('next');
 	const back = next && next.startsWith('/') && !next.startsWith('//') ? next : mode === 'login' ? '/app' : '/app/settings/advanced';
 	if (!googleConfigured()) redirect(303, `${mode === 'login' ? '/login' : back}${back.includes('?') && mode !== 'login' ? '&' : '?'}error=not_configured`);
@@ -19,6 +18,11 @@ export const GET = ({ url, cookies, locals }) => {
 	const beta = url.searchParams.get('beta');
 	if (beta) cookies.set('oauth_beta', beta, opts);
 	else cookies.delete('oauth_beta', { path: '/' });
+	// a free account to launch an app (allowed even while the waitlist is on), and the yes to Undercut's emails
+	if (url.searchParams.get('maker') === '1') cookies.set('oauth_maker', '1', opts);
+	else cookies.delete('oauth_maker', { path: '/' });
+	if (url.searchParams.get('consent') === '1') cookies.set('oauth_consent', '1', opts);
+	else cookies.delete('oauth_consent', { path: '/' });
 	const invite = url.searchParams.get('invite');
 	if (invite) cookies.set('oauth_invite', invite, opts);
 	else cookies.delete('oauth_invite', { path: '/' });

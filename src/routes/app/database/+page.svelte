@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
+	import { isSmall } from '#lib/size.ts';
 	import { goto } from '$app/navigation';
 	import { PRICE } from '#lib/pricing.ts';
 	import { appT } from '#lib/app-i18n.ts';
@@ -8,22 +9,49 @@
 	const D = $derived(t.db);
 
 	type Row = (typeof data.rows)[number];
-	type SortKey = 'rank' | 'name' | 'rate' | 'reviews' | 'score';
+	type SortKey = 'rank' | 'name' | 'rate' | 'reviews' | 'score' | 'size' | 'grossing';
 
 	let q = $state('');
 	let cat = $state('');
+	let size = $state<'' | 'indie' | 'big'>('indie');
+	let chip = $state('');
+	let niche = $state('');
+	const X = $derived(
+		{
+			en: { title: 'Case studies', intro: 'Real apps, from tiny indie apps to the big ones: how much they make when it’s public, how they charge, how they grow, what they run on, and the gap their users leave.', ask: 'Look for an idea in a niche', askPh: 'e.g. “football workout app”, “calorie counter for students”…', askBtn: 'Find the gaps', try: 'Try', chips: [['founder', '✓ Told by the founder'], ['money', 'In the Top Grossing'], ['tiktok', 'Grow with TikTok'], ['seo', 'Grow with a blog / SEO'], ['stripe', 'Use Stripe or RevenueCat'], ['paid', 'Paid apps']], told: 'founder', grows: 'Where it markets itself', more: (n: number) => `${n} more case studies in the full plan`, charges: 'Charges', paid: 'Paid', iap: 'In-app', free: 'Free', launch: 'Have an app? Tell your story and get a free case study', launchBtn: 'Launch your app', apps: 'apps', founders: 'told by their founder' },
+			fr: { title: 'Études de cas', intro: 'De vraies apps, des petites apps indie aux grandes : ce qu’elles gagnent quand c’est public, comment elles font payer, comment elles grandissent, leurs outils, et le trou que leurs utilisateurs laissent.', ask: 'Chercher une idée dans une niche', askPh: 'ex. « app d’entraînement de foot », « compteur de calories pour étudiants »…', askBtn: 'Trouver les trous', try: 'Essayez', chips: [['founder', '✓ Raconté par le fondateur'], ['money', 'Dans le Top Grossing'], ['tiktok', 'Grandissent avec TikTok'], ['seo', 'Grandissent avec un blog / SEO'], ['stripe', 'Utilisent Stripe ou RevenueCat'], ['paid', 'Apps payantes']], told: 'fondateur', grows: 'Où elle fait son marketing', more: (n: number) => `${n} études de cas de plus dans l’offre complète`, charges: 'Fait payer', paid: 'Payante', iap: 'Intégré', free: 'Gratuite', launch: 'Vous avez une app ? Racontez votre histoire et obtenez une étude gratuite', launchBtn: 'Lancer votre app', apps: 'apps', founders: 'racontées par leur fondateur' },
+			es: { title: 'Case studies', intro: 'Apps reales, desde apps indie pequeñas hasta las grandes: cuánto ganan cuando es público, cómo cobran, cómo crecen, con qué están hechas y el hueco que dejan a sus usuarios.', ask: 'Busca una idea en un nicho', askPh: 'ej. “app de fútbol de workout”, “contador de calorías para estudiantes”…', askBtn: 'Encontrar los huecos', try: 'Prueba', chips: [['founder', '✓ Contado por el founder'], ['money', 'En el Top Grossing'], ['tiktok', 'Crecen con TikTok'], ['seo', 'Crecen con blog / SEO'], ['stripe', 'Usan Stripe o RevenueCat'], ['paid', 'Apps de pago']], told: 'founder', grows: 'Dónde hace marketing', more: (n: number) => `${n} case studies más en el plan completo`, charges: 'Cobra', paid: 'De pago', iap: 'In-app', free: 'Gratis', launch: '¿Tienes una app? Cuenta tu historia y consigue un case study gratis', launchBtn: 'Lanza tu app', apps: 'apps', founders: 'contadas por su founder' }
+		}[(data.lang as 'en' | 'fr' | 'es') ?? 'en']
+	);
+	const chipOk = (r: Row) =>
+		!chip ||
+		(chip === 'founder' && r.founder) ||
+		(chip === 'money' && Boolean(r.bd?.grossing)) ||
+		(chip === 'tiktok' && (r.bd?.channels ?? []).includes('TikTok')) ||
+		(chip === 'seo' && (r.bd?.channels ?? []).includes('Blog / SEO')) ||
+		(chip === 'stripe' && (r.bd?.tools ?? []).some((x) => x === 'Stripe' || x === 'RevenueCat')) ||
+		(chip === 'paid' && (r.bd?.model === 'paid' || r.bd?.model === 'iap'));
+	const findNiche = (e: SubmitEvent) => {
+		e.preventDefault();
+		if (niche.trim()) goto(`/app/analyses?url=${encodeURIComponent(niche.trim())}`);
+	};
+	const ratingsOf = (r: Row) => r.bd?.ratings ?? r.app.count ?? 0;
+	const isIndie = (r: Row) => isSmall(r);
 	let sort = $state<SortKey>('rate');
 	let dir = $state<1 | -1>(-1);
 	let shown = $state(25);
 
 	const value = (r: Row, k: SortKey): number | string =>
-		k === 'name' ? r.app.name.toLowerCase() : k === 'rate' ? (r.stats.reviews >= 30 ? (r.stats.complaintRate ?? -1) : -2) : k === 'reviews' ? r.stats.reviews : k === 'score' ? (r.score ?? -1) : r.rank;
+		k === 'name' ? r.app.name.toLowerCase() : k === 'size' ? ratingsOf(r) : k === 'grossing' ? -(r.bd?.grossing ?? 999) : k === 'rate' ? (r.stats.reviews >= 30 ? (r.stats.complaintRate ?? -1) : -2) : k === 'reviews' ? r.stats.reviews : k === 'score' ? (r.score ?? -1) : r.rank;
 
 	const list = $derived.by(() => {
 		const s = q.trim().toLowerCase();
 		const out = data.rows.filter(
 			(r) =>
 				(!cat || r.app.genre === cat) &&
+				chipOk(r) &&
+				!r.locked &&
+				(!size || (size === 'indie' ? isIndie(r) : !isIndie(r))) &&
 				(!s || (!r.locked && (r.app.name.toLowerCase().includes(s) || (r.app.domain ?? '').includes(s) || (r.stats.topComplaint?.label ?? '').toLowerCase().includes(s) || r.competitors.some((c) => c.name.toLowerCase().includes(s)))))
 		);
 		return out.sort((a, b) => {
@@ -34,10 +62,12 @@
 			return (x < y ? -1 : x > y ? 1 : 0) * dir;
 		});
 	});
-	const filtered = $derived(Boolean(q || cat));
+	const filtered = $derived(Boolean(q || cat || size || chip));
 	$effect(() => {
 		q;
 		cat;
+		size;
+		chip;
 		sort;
 		shown = 25;
 	});
@@ -45,12 +75,12 @@
 		if (sort === k) dir = dir === 1 ? -1 : 1;
 		else (sort = k), (dir = k === 'name' || k === 'rank' ? 1 : -1);
 	}
-	const clear = () => ((q = ''), (cat = ''));
+	const clear = () => ((q = ''), (cat = ''), (size = ''), (chip = ''));
 	const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 	const medal = (i: number) => ['🥇', '🥈', '🥉'][i] ?? '';
 </script>
 
-<svelte:head><title>{D.title} · Undercut</title></svelte:head>
+<svelte:head><title>{X.title} · Undercut</title></svelte:head>
 
 {#snippet th(k: SortKey, label: string, cls = '')}
 	<th class="px-4 py-3 font-normal {cls}" aria-sort={sort === k ? (dir === 1 ? 'ascending' : 'descending') : 'none'}>
@@ -61,20 +91,19 @@
 {/snippet}
 
 <div class="flex flex-col gap-8">
-	<header class="flex flex-wrap items-end justify-between gap-4">
-		<div>
-			<h1 class="text-3xl font-medium tracking-tight">{D.title}</h1>
-			<p class="mt-1 max-w-2xl text-sm text-ink-2">{D.intro}</p>
-		</div>
-		{#if !data.full}<a href="/app/settings/billing" class="btn btn-primary">{D.unlockAll(data.stats.products, PRICE.full)}</a>{/if}
+	<header class="flex flex-col gap-3">
+		<h1 class="text-[40px] leading-tight font-semibold tracking-tight">{X.title}</h1>
+		<p class="max-w-3xl text-[17px] leading-relaxed text-ink-2">{X.intro}</p>
+		<p class="text-sm text-muted"><b class="font-medium text-ink">{data.stats.products}</b> {X.apps}{#if data.rows.some((r) => r.founder)} · <b class="font-medium text-ink">{data.rows.filter((r) => r.founder).length}</b> {X.founders}{/if}</p>
 	</header>
 
-	<!-- the numbers first -->
-	<dl class="grid grid-cols-3 gap-3">
-		{#each [[fmt(data.stats.products), D.products], [fmt(data.stats.reviews), D.reviewsRead], [String(data.categories.length), D.categories]] as [n, l]}
-			<div class="card p-5"><dt class="text-xs text-muted">{l}</dt><dd class="big mt-1 text-3xl">{n}</dd></div>
+	<div class="flex flex-wrap items-center gap-2 text-sm">
+		<span class="text-muted">{X.try}:</span>
+		{#each X.chips as [k, label]}
+			<button class="rounded-full px-3.5 py-1.5 {chip === k ? 'bg-ink text-white' : 'bg-tile hover:bg-black/[0.08]'}" onclick={() => (chip = chip === k ? '' : k)}>{label}</button>
 		{/each}
-	</dl>
+	</div>
+
 
 	<!-- search + category -->
 	<section class="flex flex-col gap-3">
@@ -83,6 +112,11 @@
 				<span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"><Icon name="search" size={16} /></span>
 				<input class="input pl-10" placeholder={D.search} bind:value={q} />
 			</label>
+			<select class="input w-auto" bind:value={size} aria-label={D.size}>
+				<option value="">{D.sizeAll}</option>
+				<option value="indie">{D.indie}</option>
+				<option value="big">{D.big}</option>
+			</select>
 			<select class="input w-auto min-w-[200px]" bind:value={cat} aria-label="Category">
 				<option value="">{D.allCats} ({data.stats.products})</option>
 				{#each data.categories as c (c.name)}<option value={c.name}>{c.name} ({c.n})</option>{/each}
@@ -96,43 +130,41 @@
 
 	<!-- the table -->
 	<div class="card overflow-x-auto">
-		<table class="w-full min-w-[860px] text-sm">
+		<table class="w-full min-w-[820px] text-sm">
 			<thead class="border-b border-line text-left text-xs text-muted">
 				<tr>
-					{@render th('rank', '#', 'w-14')}
 					{@render th('name', D.product)}
-					<th class="px-4 py-3 font-normal">{D.topComplaint}</th>
-					{@render th('rate', D.bad, 'w-44')}
-					{@render th('reviews', D.reviews, 'w-24')}
-					<th class="w-36 px-4 py-3 font-normal">{D.competitors}</th>
+					<th class="px-4 py-3 font-normal">{X.grows}</th>
+					{@render th('size', D.downloads, 'w-36')}
+					{@render th('grossing', D.grossing, 'w-32')}
+					<th class="w-24 px-4 py-3 font-normal">{X.charges}</th>
+					<th class="w-28 px-4 py-3"></th>
 				</tr>
 			</thead>
 			<tbody>
 				{#each list.slice(0, shown) as r (r.slug)}
 					{#if r.locked}
 						<tr class="border-b border-line last:border-0">
-							<td class="px-4 py-3 text-muted">{r.rank}</td>
 							<td class="px-4 py-3" colspan="2"><span class="flex items-center gap-3 blur-[5px] select-none" aria-hidden="true"><span class="size-9 rounded-xl bg-tile"></span>{D.hidden}</span></td>
-							<td class="px-4 py-3"><span class="flex items-center gap-2"><span class="h-1.5 w-20 rounded-full bg-tile"><span class="block h-full rounded-full bg-bad/70" style="width:{r.stats.complaintRate ?? 0}%"></span></span>{r.stats.complaintRate ?? '—'}%</span></td>
-							<td class="px-4 py-3 text-muted">{r.stats.reviews}</td>
+							<td class="px-4 py-3 text-muted" colspan="3">—</td>
 							<td class="px-4 py-3"><a href="/app/settings/billing" class="inline-flex items-center gap-1.5 text-xs underline"><Icon name="lock" size={13} />{D.unlock}</a></td>
 						</tr>
 					{:else}
-						<tr class="group cursor-pointer border-b border-line last:border-0 hover:bg-[#fafaf8]" onclick={() => goto(`/app/database/${r.slug}`)}>
-							<td class="px-4 py-3 text-muted">{medal(r.rank - 1) || r.rank}</td>
+						<tr class="group cursor-pointer border-b border-line last:border-0 hover:bg-[#fafaf8]" onclick={() => goto(`/app/p/${r.slug}`)}>
 							<td class="px-4 py-3">
-								<a href="/app/database/{r.slug}" class="flex min-w-0 items-center gap-3" onclick={(e) => e.stopPropagation()}>
-									{#if r.app.icon}<img src={r.app.icon} alt="" class="size-9 shrink-0 rounded-xl border border-line" loading="lazy" />{:else}<span class="size-9 shrink-0 rounded-xl bg-tile"></span>{/if}
+								<a href="/app/p/{r.slug}" class="flex min-w-0 items-center gap-3" onclick={(e) => e.stopPropagation()}>
+									{#if r.app.icon}<img src={r.app.icon} alt="" class="size-10 shrink-0 rounded-xl border border-line" loading="lazy" />{:else}<span class="size-10 shrink-0 rounded-xl bg-tile"></span>{/if}
 									<span class="min-w-0">
-										<span class="flex items-center gap-1.5 font-medium group-hover:underline">{r.app.name}</span>
-										<span class="block truncate text-xs text-muted">{r.app.genre}</span>
+										<span class="flex items-center gap-1.5 font-medium group-hover:underline">{r.app.name}{#if r.bd?.revenue}<span class="rounded-full bg-good-bg px-1.5 py-0.5 text-[10px] text-good" title={D.revenueV}>$ ✓</span>{/if}{#if r.founder}<span class="rounded-full bg-[#fff1c2] px-1.5 py-0.5 text-[10px] text-[#8a6100]">✓ {X.told}</span>{/if}</span>
+										<span class="block truncate text-xs text-muted">{r.app.genre}{r.app.domain ? ` · ${r.app.domain}` : ''}</span>
 									</span>
 								</a>
 							</td>
-							<td class="px-4 py-3">{#if r.stats.topComplaint}<span class="inline-block max-w-[220px] truncate rounded-full bg-bad-bg px-2.5 py-1 text-xs text-bad" title="{r.stats.topComplaint.share}% of its complaints">{r.stats.topComplaint.label}</span>{:else}<span class="text-muted">—</span>{/if}</td>
-							<td class="px-4 py-3"><span class="flex items-center gap-2"><span class="h-1.5 w-20 rounded-full bg-tile"><span class="block h-full rounded-full bg-bad/70" style="width:{r.stats.complaintRate ?? 0}%"></span></span><span class="num font-medium">{r.stats.complaintRate ?? '—'}%</span></span></td>
-							<td class="num px-4 py-3 text-ink-2">{r.stats.reviews}</td>
-							<td class="px-4 py-3"><span class="flex -space-x-1.5">{#each r.competitors as c}{#if c.icon}<img src={c.icon} alt={c.name} title={c.name} class="size-6 rounded-lg border-2 border-white" loading="lazy" />{/if}{/each}</span></td>
+							<td class="px-4 py-3"><span class="flex flex-wrap gap-1">{#each (r.bd?.channels ?? []).slice(0, 4) as ch}<span class="rounded-full border border-line px-2 py-0.5 text-[11px]">{ch}</span>{:else}<span class="text-muted">—</span>{/each}</span></td>
+							<td class="px-4 py-3"><span class="block font-medium">{r.bd?.installs ?? '—'}</span><span class="text-xs text-muted">{ratingsOf(r) ? `${fmt(ratingsOf(r))} ★` : ''}</span></td>
+							<td class="px-4 py-3">{#if r.bd?.grossing}<span class="block font-medium">#{r.bd.grossing}</span><span class="block truncate text-xs text-muted">{r.bd.grossingGenre}</span>{:else}<span class="text-muted">—</span>{/if}</td>
+							<td class="px-4 py-3 text-xs">{r.bd?.model === 'paid' ? X.paid : r.bd?.model === 'iap' ? X.iap : r.bd?.model === 'free' ? X.free : '—'}</td>
+							<td class="px-4 py-3 text-right"><a href="/app/p/{r.slug}" class="text-xs font-medium text-[#1a56db]" onclick={(e) => e.stopPropagation()}>{D.open} →</a></td>
 						</tr>
 					{/if}
 				{:else}
@@ -144,13 +176,11 @@
 			<button class="w-full border-t border-line px-5 py-3.5 text-sm text-ink-2 hover:bg-[#fafaf8]" onclick={() => (shown += 25)}>{D.more(list.length - shown)}</button>
 		{/if}
 	</div>
-	<p class="-mt-4 text-xs text-muted">{D.legend}</p>
 
 	{#if data.locked > 0}
 		<div class="card flex flex-wrap items-center justify-between gap-4 p-6">
 			<div>
-				<p class="font-medium">{D.lockedN(data.locked)}</p>
-				<p class="mt-1 text-sm text-ink-2">{D.lockedText(PRICE.paidAnalyses)}</p>
+				<p class="font-medium">{X.more(data.locked)}</p>
 			</div>
 			<a href="/app/settings/billing" class="btn btn-primary">{D.unlock} · {PRICE.full}</a>
 		</div>

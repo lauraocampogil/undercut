@@ -1,3 +1,4 @@
+import { fixResult, lowStarShare, versionJump } from './impact.ts';
 // What a report shows, counted once on the server: the answer, the topics side by side, the proof.
 import type { Analysis } from '#lib/review-types.ts';
 import { count } from './reviewdb.ts';
@@ -72,7 +73,10 @@ export function wants(a: Analysis) {
 				isNew: Boolean(a.watch) && base == null,
 				quote: q ? q.text.slice(0, 140) : '',
 				quoteId: q?.id ?? '',
-				others: products.slice(1).map((p) => count(p, t.id))
+				others: products.slice(1).map((p) => count(p, t.id)),
+				low: lowStarShare(a.main, t.id)?.pct ?? null,
+				jump: versionJump(a.main, t.id),
+				done: fixResult(a.main, t.id)?.state ?? null
 			};
 		})
 		.filter((x) => x.n > 0)

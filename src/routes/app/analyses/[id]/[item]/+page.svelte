@@ -7,4 +7,4 @@
 
 <svelte:head><title>{data.item.label} · {data.app.name} · Undercut</title></svelte:head>
 
-<ItemDetail {data} {form} {t} back="/app/analyses/{data.id}" backLabel="← {t.product.wantsFrom} {data.app.name}" canFix />
+<ItemDetail {data} {form} {t} back="/app/analyses/{data.id}" backLabel="← {t.product.wantsFrom} {data.app.name}" />

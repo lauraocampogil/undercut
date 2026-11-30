@@ -66,3 +66,16 @@ export const MONTHLY = {
 	fr: { subject: 'Votre rapport mensuel Undercut : ce que veulent les utilisateurs', intro: 'Ce que les utilisateurs ont demandé ce mois-ci, dans les produits que vous suivez.', newN: (n: number) => `${n} nouvelles plaintes ce mois-ci :`, about: (n: number, topic: string, product: string) => `<b>${n}</b> nouvelles sur <b>${topic}</b> · ${product}`, nothing: 'Rien de nouveau ce mois-ci.', see: 'Voir ce que veulent les utilisateurs →', foot: 'Vous recevez cet email car vous suivez ces produits sur Undercut. Arrêtez de les suivre dans l’app pour ne plus le recevoir.' },
 	es: { subject: 'Tu informe mensual de Undercut: lo que quieren los usuarios', intro: 'Lo que pidieron los usuarios este mes, en los productos que sigues.', newN: (n: number) => `${n} quejas nuevas este mes:`, about: (n: number, topic: string, product: string) => `<b>${n}</b> nuevas sobre <b>${topic}</b> · ${product}`, nothing: 'Nada nuevo este mes.', see: 'Ver qué quieren los usuarios →', foot: 'Recibes este email porque sigues estos productos en Undercut. Deja de seguirlos en la app para no recibirlo.' }
 };
+
+// A free account made to launch an app: how to launch, and what members get (the next round of doors).
+const MAKER = {
+	en: { subject: 'Your Undercut account is ready: launch your app', hi: 'Hi', body: 'Your free account is ready. Launch your app in 3 minutes: prove it’s yours, tell how you built it, and choose your launch day. Undercut members will vote and tell you what they think.', cta: 'Launch my app', end: 'Want the rest of Undercut (a breakdown every 3 days, ideas from bad reviews, your weekly marketing)? Members get in by rounds: we’ll tell you when the next one opens.' },
+	fr: { subject: 'Votre compte Undercut est prêt : lancez votre app', hi: 'Bonjour', body: 'Votre compte gratuit est prêt. Lancez votre app en 3 minutes : prouvez qu’elle est à vous, racontez comment vous l’avez construite et choisissez votre jour de lancement. Les membres d’Undercut voteront et vous diront ce qu’ils en pensent.', cta: 'Lancer mon app', end: 'Envie du reste d’Undercut (un breakdown tous les 3 jours, des idées tirées des mauvais avis, votre marketing de la semaine) ? Les membres entrent par vagues : on vous prévient quand la prochaine ouvre.' },
+	es: { subject: 'Tu cuenta de Undercut está lista: lanza tu app', hi: 'Hola', body: 'Tu cuenta gratis está lista. Lanza tu app en 3 minutos: demuestra que es tuya, cuenta cómo la construiste y elige tu día de lanzamiento. Los miembros de Undercut votarán y te dirán qué opinan.', cta: 'Lanzar mi app', end: '¿Quieres el resto de Undercut (un breakdown cada 3 días, ideas de las malas reseñas, tu marketing de la semana)? Los miembros entran por rondas: te avisamos cuando se abra la próxima.' }
+};
+export const makerSubject = (l?: string | null) => MAKER[mailLang(l)].subject;
+export const makerEmail = (name: string, to: string, l?: string | null) => {
+	const t = MAKER[mailLang(l)];
+	const first = esc(name.split(' ')[0] ?? '');
+	return layout(`<p style="margin-top:0">${t.hi}${first ? ` ${first}` : ''},</p><p>${t.body}</p>${button(`${appUrl()}/app/story`, t.cta)}<p style="color:#555">${t.end}</p>`, { lang: l, to });
+};
