@@ -3,7 +3,7 @@ import { readData, writeData } from '#lib/server/store.ts';
 import { fail, isRedirect, redirect } from '@sveltejs/kit';
 import { analyze, listAnalyses, saveAnalysis, count, resolveProduct, resolveMarketApps, slugify, getAnalysis, removeAnalysis, type Analysis } from '#lib/server/reviewdb.ts';
 import { ideaIfReady } from '#lib/server/idea-of-day.ts';
-import { getProduct, listProducts, indexAnalysis, productSlug, saveIdeas, unclaimProduct } from '#lib/server/public.ts';
+import { getProduct, listProducts, indexAnalysis, productSlug, saveIdeas, unclaimProduct, gapIdeaOf } from '#lib/server/public.ts';
 import { makeIdeas } from '#lib/server/opportunities.ts';
 import { fullAccess } from '#lib/server/access.ts';
 import { PRICE } from '#lib/pricing.ts';
@@ -12,6 +12,10 @@ import { appT, langOf } from '#lib/app-i18n.ts';
 import { localize } from '#lib/server/translate.ts';
 import { within } from '#lib/server/within.ts';
 import { ownerOf, startJob } from '#lib/server/scan-jobs.ts';
+import { switches } from '#lib/server/impact.ts';
+import { moneyOf } from '#lib/server/money.ts';
+import { translateLabels } from '#lib/server/translate.ts';
+import { redditAsksOf, isSearchingReddit } from '#lib/server/reddit-asks.ts';
 
 const WEEK = 30 * 864e5; // a database copy up to a month old is reused: no AI cost
 const today = () => new Date().toISOString().slice(0, 10);
@@ -128,6 +132,17 @@ export const actions = {
 					if (follow) a.watch = { since: new Date().toISOString(), counts: baseline(a) };
 					saveAnalysis(a);
 					logUse(false); // counted only when it worked
+					// the rest of the page is made now, during the scan screen: the gap, the money, the translations and the
+					// forum asks. So the result opens complete and nobody waits a second time (at most 60 s more).
+					const lang = langOf(cookies);
+					const apps = [a.main, ...a.competitors].map((x) => x.app);
+					const sw = switches(a);
+					const quotes = [...sw.lost, ...sw.won].flatMap((x) => x.quotes).map((q) => q.text);
+					const forums = idea && input ? (async () => {
+						await redditAsksOf(input).catch(() => null);
+						for (let i = 0; i < 55 && isSearchingReddit(input); i++) await new Promise((r) => setTimeout(r, 1000));
+					})() : Promise.resolve();
+					await within(Promise.all([gapIdeaOf(productSlug(a.main.app)), moneyOf(apps), lang !== 'en' && quotes.length ? translateLabels(quotes, lang) : null, forums]).catch(() => null), 60000, null);
 					return a.id;
 				});
 				return { job, input, mode: idea ? 'idea' : '' };

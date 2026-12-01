@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { formatRange } from '#lib/estimate.ts';
+	import Loading from '#lib/components/Loading.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import WantsList from '#lib/components/WantsList.svelte';
 	import RedditAsks from '#lib/components/RedditAsks.svelte';
@@ -7,6 +10,16 @@
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	let { data, form } = $props();
+	// the money of this market: the sum of each app's monthly revenue (estimate ranges), shown as one figure
+	const POT = $derived(({ en: { label: 'These apps make together', est: 'Undercut estimate, a month' }, fr: { label: 'Ces apps gagnent ensemble', est: 'Estimation Undercut, par mois' }, es: { label: 'Estas apps ganan juntas', est: 'Estimación Undercut, al mes' } } as const)[(['en', 'fr', 'es'].includes(data.lang) ? data.lang : 'en') as 'en' | 'fr' | 'es']);
+	const pot = $derived.by(() => {
+		const est = (data.money?.apps ?? []).map((m) => m.estimate).filter((e): e is NonNullable<typeof e> => Boolean(e));
+		if (!est.length) return '';
+		const low = est.reduce((x, e) => x + e.low, 0);
+		const high = est.some((e) => !Number.isFinite(e.high)) ? Infinity : est.reduce((x, e) => x + e.high, 0);
+		return formatRange({ low, high, basis: est[0].basis }, data.lang);
+	});
+	const WAIT = $derived(({ en: { gap: 'Finding the gap of this market…', money: 'Checking whether people pay in this market…' }, fr: { gap: 'On cherche le trou de ce marché…', money: 'On vérifie si les gens paient dans ce marché…' }, es: { gap: 'Buscando el hueco de este mercado…', money: 'Comprobando si la gente paga en este mercado…' } } as const)[(['en', 'fr', 'es'].includes(data.lang) ? data.lang : 'en') as 'en' | 'fr' | 'es']);
 	// what wasn't ready in time (translations, the gap) arrives by itself a few seconds later
 	onMount(() => {
 		if (!data.pending) return;
@@ -126,12 +139,31 @@
 					<span class="min-w-0 flex-1"><span class="block truncate font-medium">{p.app.name}</span><span class="block truncate text-xs text-muted">{m?.rating ? `${m.rating.toFixed(1)}★` : ''}{m?.installs ? ` · ${m.installs}` : ''}</span></span>
 				</span>
 				{#if m?.charges || m?.grossing}<span class="text-xs text-ink-2">{m.charges === 'paid' ? `${X.paid} · ${m.price}` : m.charges === 'iap' ? `${X.iap}${m.iap ? ` · ${m.iap}` : ''}` : m.charges === 'free' ? X.free : ''}{m.grossing ? ` · #${m.grossing.rank} grossing` : ''}</span>{/if}
+				{#if m?.revenue || m?.estimate}<span class="self-start rounded-full bg-[#e3f6ea] px-2.5 py-1 text-xs font-semibold text-[#1e7a46]">{m.revenue ?? formatRange(m.estimate!, data.lang)}</span>{/if}
 				{#if has}<span class="mt-auto text-xs font-medium text-[#1a56db]">{X.case}</span>{/if}
 			</svelte:element>
 		{/each}
 	</section>
-	{#if data.money?.known}
-		<p class="-mt-3 text-sm"><b class="font-medium {data.money.level === 'strong' ? 'text-good' : data.money.level === 'weak' ? 'text-bad' : ''}">{data.money.level === 'strong' ? X.mStrong : data.money.level === 'some' ? X.mSome : data.money.level === 'weak' ? X.mWeak : ''}</b> <span class="text-muted">{X.mSub(data.money.charging, data.money.known, data.money.grossing)}</span></p>
+	{#if !data.money && data.pending}
+		<div class="rounded-[22px] bg-white p-5"><Loading text={WAIT.money} /></div>
+	{:else if data.money?.known}
+		<!-- is there money here: a card, green / amber / red -->
+		{@const lv = data.money.level}
+		<div class="flex flex-wrap items-center gap-4 rounded-[22px] p-5 {lv === 'strong' ? 'bg-[#e3f6ea]' : lv === 'weak' ? 'bg-[#fde8e8]' : 'bg-[#fff1c2]'}">
+			<span class="grid size-11 shrink-0 place-items-center rounded-xl text-white {lv === 'strong' ? 'bg-[#30a46c]' : lv === 'weak' ? 'bg-[#e5484d]' : 'bg-[#e0b100]'}"><Icon name="bill" size={19} /></span>
+			<span class="flex flex-col gap-0.5">
+				<span class="text-[17px] font-semibold tracking-tight {lv === 'strong' ? 'text-[#1e7a46]' : lv === 'weak' ? 'text-[#c43d3d]' : 'text-[#8a6100]'}">{lv === 'strong' ? X.mStrong : lv === 'some' ? X.mSome : lv === 'weak' ? X.mWeak : ''}</span>
+				<span class="text-sm text-ink-2">{X.mSub(data.money.charging, data.money.known, data.money.grossing)}</span>
+			</span>
+			{#if pot}
+				<!-- what these apps make a month together: published figures when there are some, otherwise the Undercut estimate -->
+				<span class="ml-auto flex flex-col items-end text-right">
+					<span class="text-[11px] text-ink-2">{POT.label}</span>
+					<span class="text-2xl font-semibold tracking-tight">{pot}</span>
+					<span class="text-[11px] text-muted">{POT.est}</span>
+				</span>
+			{/if}
+		</div>
 	{/if}
 
 	{#if form?.error}<p class="rounded-2xl bg-bad-bg px-4 py-3 text-sm text-bad">{form.error}</p>{/if}
@@ -145,17 +177,19 @@
 	{#if idea}
 		<section class="flex flex-col gap-3">
 			<div>
-				<h2 class="text-xl font-medium tracking-tight">{P.gaps}</h2>
+				<h2 class="flex items-center gap-3 text-xl font-medium tracking-tight"><span class="grid size-9 place-items-center rounded-xl bg-[#fff1c2] text-[#8a6100]"><Icon name="target" size={17} /></span>{P.gaps}</h2>
 				{#if gaps.length}<p class="mt-1 max-w-2xl text-[13px] text-muted">{P.gapsHint}</p>{/if}
 			</div>
 				<div class="flex flex-col gap-4 rounded-[24px] bg-ink p-6 text-white sm:p-8">
 					{#if data.gapIdea}
 						{@const G = data.gapIdea}
-						<p class="text-[11px] font-semibold text-[#ffd76a] ">{G.kind === 'gap' ? X.gapK : X.angle}</p>
+						<p class="flex items-center gap-3 text-[15px] font-medium text-[#ffd76a]"><span class="grid size-9 place-items-center rounded-xl bg-[#ffd76a] text-black"><Icon name="search" size={17} /></span>{G.kind === 'gap' ? X.gapK : X.angle}</p>
 						<p class="text-[24px] leading-snug font-medium tracking-tight">{G.title}</p>
 						<p class="text-[15px] leading-relaxed text-white/75">{G.why}</p>
 						{#if G.how.length}<ol class="grid gap-3 md:grid-cols-3">{#each G.how as h, i}<li class="flex flex-col gap-1.5 rounded-2xl bg-white/[0.07] p-4 text-sm text-white/85"><span class="big text-lg text-[#ffd76a]">{i + 1}</span>{h}</li>{/each}</ol>{/if}
 						<a href="/app/start?slug={encodeURIComponent(data.slug)}&gap={encodeURIComponent(G.raw)}" class="self-start rounded-full bg-[#ffd76a] px-5 py-2.5 text-sm font-medium text-black">{X.start}</a>
+					{:else if data.pending}
+						<Loading dark lines={3} text={WAIT.gap} />
 					{:else}
 						<p class="text-sm text-white/70">{P.noGaps}</p>
 					{/if}
@@ -190,7 +224,7 @@
 			{/if}
 			{#if solved.length}
 				<div class="card flex flex-col gap-2 p-5">
-					<p class="text-[13px] font-semibold text-good ">{P.solved}</p>
+					<h3 class="flex items-center gap-3 text-lg font-medium tracking-tight"><span class="grid size-9 place-items-center rounded-xl bg-good-bg text-good"><Icon name="check" size={17} /></span>{P.solved}</h3>
 					{#each solved as g (g.id)}
 						<a href="/app/analyses/{a.id}/{g.id}" class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line py-2 last:border-0 hover:text-ink">
 							<span class="text-[15px] font-medium">{g.label}</span>

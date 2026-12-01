@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/components/Loading.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	// What people ask for on public forums about this topic: real sentences, each with its link.
 	import type { RedditAsk } from '#lib/server/reddit-asks.ts';
@@ -16,9 +17,8 @@
 {#if asks.length || searching}
 	<section class="card flex flex-col gap-5 p-6 sm:p-8">
 		<div class="flex flex-col gap-1.5">
-			<p class="flex items-center gap-2 text-[11px] font-semibold text-[#d93a00] "><span class="grid size-6 place-items-center rounded-lg bg-[#ffe9e0] text-[13px]"><span class="inline-flex translate-y-[2px]"><Icon name="chat" size={15} /></span> </span>{L.eyebrow}</p>
-			<h2 class="text-[22px] leading-tight font-semibold tracking-tight">{L.title}</h2>
-			<p class="text-sm text-muted">{L.sub}</p>
+			<h2 class="flex items-center gap-3 text-[22px] leading-tight font-semibold tracking-tight"><span class="grid size-9 shrink-0 place-items-center rounded-xl bg-[#ffe9e0] text-[#d93a00]"><Icon name="chat" size={17} /></span>{L.title}</h2>
+			<p class="text-sm text-muted sm:pl-12">{L.sub}</p>
 		</div>
 		{#if asks.length}
 			<div class="grid gap-3 md:grid-cols-2">
@@ -31,7 +31,7 @@
 				{/each}
 			</div>
 		{:else}
-			<p class="flex items-center gap-3 text-sm text-ink-2"><span class="size-2 animate-pulse rounded-full bg-[#ff4500]"></span>{L.searching}</p>
+			<Loading lines={2} text={L.searching} />
 		{/if}
 	</section>
 {/if}

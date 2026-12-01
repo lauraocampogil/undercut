@@ -51,7 +51,7 @@
 			<form method="POST" action="?/comment" use:enhance={go('comment')} class="flex flex-col gap-2">
 				<textarea name="text" class="input min-h-20" maxlength="1000" placeholder={T.ph} required></textarea>
 				{#if form?.commentError}<p class="text-sm text-bad">{form.commentError === 'tries' ? T.tries : T.short}</p>{/if}
-				<button class="btn btn-primary self-end" disabled={busy === 'comment'}>{busy === 'comment' ? '…' : T.send}</button>
+				<button class="btn btn-primary self-end" disabled={busy === 'comment'}>{#if busy === 'comment'}<span class="uc-spin"></span>{:else}{T.send}{/if}</button>
 			</form>
 		{:else}
 			<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tile p-4 text-sm">

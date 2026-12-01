@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/components/Loading.svelte';
 	// What Undercut is really doing while an analysis runs: every step comes from the server (scan events), nothing is staged.
 	import { fly, fade, scale } from 'svelte/transition';
 	import { Tween } from 'svelte/motion';
@@ -23,6 +24,8 @@
 	const group = $derived((events.find((e) => e.stage === 'group') as Extract<Ev, { stage: 'group' }> | undefined) ?? null);
 	const themes = $derived((events.find((e) => e.stage === 'themes') as Extract<Ev, { stage: 'themes' }> | undefined)?.labels ?? null);
 
+	// after the topics: the gap, the money and the forums are made before the page opens, so it opens complete
+	const FIN = $derived(({ en: 'Finding the gap, the money and what forums ask for…', fr: 'On cherche le trou, l’argent et ce que demandent les forums…', es: 'Buscando el hueco, el dinero y lo que piden los foros…' } as Record<string, string>)[t.locale?.slice(0, 2) ?? 'en'] ?? 'Finding the gap, the money and what forums ask for…');
 	const step = $derived(done || themes ? 4 : group ? 3 : comps ? 2 : product ? 1 : 0);
 	const tiles = $derived([product, ...(comps ?? [null, null, null])].slice(0, 4) as (Mini | null)[]);
 
@@ -152,7 +155,7 @@
 						</li>
 					{/each}
 				</ol>
-				<p class="mt-auto text-xs text-[#7cf29a]" in:fade>{S.ready}</p>
+				{#if done}<p class="mt-auto text-xs text-[#7cf29a]" in:fade>{S.ready}</p>{:else}<div class="mt-auto"><Loading dark small text={FIN} /></div>{/if}
 			{:else if group}
 				<p class="text-xs font-medium text-white/70">{S.sorting(group.total)}</p>
 				<div class="sorter relative flex-1 overflow-hidden rounded-xl" aria-hidden="true">

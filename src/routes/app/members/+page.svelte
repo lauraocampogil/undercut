@@ -35,7 +35,7 @@
 			<p class="rounded-2xl bg-good-bg px-4 py-3 text-sm font-medium text-good">✓ {T.joined}{data.place ? ` ${T.place(data.place.place)}` : ''}</p>
 		{:else}
 			<form method="POST" action="?/join" use:enhance={() => { busy = true; return async ({ update }) => { await update(); busy = false; }; }}>
-				<button class="btn btn-primary" disabled={busy}>{busy ? '…' : T.join}</button>
+				<button class="btn btn-primary" disabled={busy}>{#if busy}<span class="uc-spin"></span>{:else}{T.join}{/if}</button>
 			</form>
 		{/if}
 	</div>

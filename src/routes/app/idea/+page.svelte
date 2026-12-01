@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/components/Loading.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import IdeaFull from '#lib/components/IdeaFull.svelte';
 	import { onMount } from 'svelte';
@@ -31,7 +32,7 @@
 		<IdeaFull idea={data.idea} lang={data.lang} money={data.money} reddit={data.reddit} redditSearching={data.redditSearching} pages={data.pages} />
 	{:else}
 		<h1 class="text-[34px] font-medium tracking-tight">{T.title}</h1>
-		<p class="card p-6 text-sm text-ink-2">{T.none}</p>
+		<div class="card p-6"><Loading lines={4} text={T.none} /></div>
 	{/if}
 	{#if data.past.length}
 		<section class="flex flex-col gap-3">

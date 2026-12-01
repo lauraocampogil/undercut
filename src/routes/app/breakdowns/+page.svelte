@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/components/Loading.svelte';
 	import BreakdownTabs from '#lib/components/BreakdownTabs.svelte';
 	let { data } = $props();
 	const L = $derived(
@@ -50,7 +51,7 @@
 			{#if top.icon}<img src={top.icon} alt="" class="size-28 self-start rounded-[28px] border border-white/10 sm:size-36" />{/if}
 		</a>
 	{:else}
-		<p class="card p-6 text-sm text-ink-2">{L.first}</p>
+		<div class="card p-6"><Loading lines={4} text={L.first} /></div>
 	{/if}
 
 	{#if rest.length}

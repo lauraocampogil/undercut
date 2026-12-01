@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/components/Loading.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	// "Start this idea": a launch plan from the real market, in the case study's visual language.
 	import SectionHead from '#lib/components/SectionHead.svelte';
@@ -74,7 +75,7 @@
 <section class="flex flex-col gap-5">
 	{#await data.plan}
 		<h1 class="text-[34px] font-medium tracking-tight">{T.title}</h1>
-		<div class="card flex items-center gap-3 p-6 text-sm text-ink-2"><span class="size-2 animate-pulse rounded-full bg-ink"></span>{T.loading}</div>
+		<div class="card p-6"><Loading lines={4} text={T.loading} /></div>
 	{:then plan}
 		{#if !plan}
 			<h1 class="text-[34px] font-medium tracking-tight">{T.title}</h1>

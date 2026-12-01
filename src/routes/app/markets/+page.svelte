@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/components/Loading.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import NicheBadge from '#lib/components/NicheBadge.svelte';
@@ -55,10 +56,9 @@
 
 	{#if data.pending}
 		<div class="card flex items-start gap-4 p-6">
-			<span class="mt-1 size-3 shrink-0 animate-pulse rounded-full bg-[#30a46c]"></span>
-			<div class="flex flex-col gap-1">
+			<div class="flex w-full flex-col gap-2">
 				<p class="font-medium">{T.preparing}</p>
-				{#if data.job.running}<p class="text-sm text-ink-2">{T.preparingText(data.job.done, data.job.total)}</p>{/if}
+				<Loading lines={4} text={data.job.running ? T.preparingText(data.job.done, data.job.total) : T.preparing} />
 			</div>
 		</div>
 	{:else}

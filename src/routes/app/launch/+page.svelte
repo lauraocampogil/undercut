@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/components/Loading.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
@@ -87,7 +88,7 @@
 			<p class="flex items-center gap-3 text-lg font-medium"><span class="grid size-10 place-items-center rounded-xl bg-[#1a56db] text-white"><Icon name="rocket" size={18} /></span>{Z.start}</p>
 			<form method="POST" action="?/setApp" use:enhance={go('setApp')} class="flex flex-col gap-2 rounded-[22px] bg-white p-2 sm:flex-row">
 				<input name="url" class="min-w-0 flex-1 rounded-2xl px-4 py-3.5 text-[16px] outline-none" placeholder={Y.ph} value={form?.input ?? ''} required />
-				<button class="btn btn-primary min-h-12 px-6" disabled={busy === 'setApp'}>{busy === 'setApp' ? '…' : Y.set}</button>
+				<button class="btn btn-primary min-h-12 px-6" disabled={busy === 'setApp'}>{#if busy === 'setApp'}<span class="uc-spin"></span>{:else}{Y.set}{/if}</button>
 			</form>
 			{#if form?.appError}<p class="rounded-2xl bg-bad-bg px-4 py-3 text-sm text-bad">{Y.notFound}</p>{/if}
 			{#if verifyApp}
@@ -117,7 +118,7 @@
 				{#if data.me.icon}<img src={data.me.icon} alt="" class="size-11 rounded-xl border border-line" />{/if}
 				<div class="min-w-0 flex-1">
 					<p class="truncate font-medium">{data.me.name}</p>
-					<p class="truncate text-xs text-muted">{data.ready ? data.me.genre : Y.reading}</p>
+					{#if data.ready}<p class="truncate text-xs text-muted">{data.me.genre}</p>{:else}<Loading small text={Y.reading} />{/if}
 				</div>
 				{#if data.ready}<a href="/app/p/{data.me.slug}" class="text-sm text-ink-2 underline decoration-black/20 underline-offset-4">{Y.case}</a>{/if}
 				<form method="POST" action="?/clearApp" use:enhance={go('clear')}><button class="text-xs text-muted underline">{Y.change}</button></form>
@@ -193,7 +194,7 @@
 					<form method="POST" action="?/week" use:enhance={go('week')} class="flex flex-col items-start gap-4 rounded-[28px] bg-[#e3f6ea] p-6 sm:p-8">
 						<p class="flex items-center gap-3 text-xl font-medium tracking-tight"><span class="grid size-10 place-items-center rounded-xl bg-[#30a46c] text-white"><Icon name="calendar" size={18} /></span>{Y.weekT}</p>
 						<p class="max-w-xl text-sm text-ink-2">{Y.weekS}</p>
-						<button class="btn btn-primary" disabled={busy === 'week'}>{busy === 'week' ? Y.weekMaking : Y.weekMake}</button>
+						<button class="btn btn-primary" disabled={busy === 'week'}>{#if busy === 'week'}<span class="uc-spin mr-2"></span>{Y.weekMaking}{:else}{Y.weekMake}{/if}</button>
 						{#if form?.weekError}<p class="text-sm text-bad">{Y.planError}</p>{/if}
 						{#if data.past.length}<p class="text-xs text-muted">{Y.lastWeek(data.past[0].done, data.past[0].of)}</p>{/if}
 					</form>
@@ -204,7 +205,7 @@
 				<section class="flex flex-col gap-4 rounded-[28px] bg-ink p-6 text-white sm:p-8">
 					<div class="flex flex-wrap items-center justify-between gap-3">
 						<p class="flex items-center gap-3 text-[13px] font-medium text-white/60 "><span class="grid size-10 place-items-center rounded-xl bg-[#ffd76a] text-black"><Icon name="flag" size={18} /></span>{Y.positioning}</p>
-						<form method="POST" action="?/plan" use:enhance={go('plan')}><button class="text-xs text-white/60 underline" disabled={busy === 'plan'}>{busy === 'plan' ? Y.making : Y.redo}</button></form>
+						<form method="POST" action="?/plan" use:enhance={go('plan')}><button class="text-xs text-white/60 underline" disabled={busy === 'plan'}>{#if busy === 'plan'}<span class="uc-spin mr-2"></span>{Y.making}{:else}{Y.redo}{/if}</button></form>
 					</div>
 					<p class="text-[22px] leading-snug font-medium tracking-tight">{P.positioning}</p>
 					<div class="flex flex-wrap gap-2">{#each P.message as m}<span class="rounded-full bg-white/10 px-3 py-1.5 text-sm text-white/85">✓ {m}</span>{/each}</div>
@@ -265,7 +266,7 @@
 				<form method="POST" action="?/plan" use:enhance={go('plan')} class="flex flex-col items-start gap-4 rounded-[28px] bg-ink p-6 text-white sm:p-8">
 					<p class="flex items-center gap-3 text-xl font-medium"><span class="grid size-10 place-items-center rounded-xl bg-[#ffd76a] text-black"><Icon name="target" size={18} /></span>{Y.planT}</p>
 					<p class="max-w-xl text-sm text-white/70">{Y.planS}</p>
-					<button class="rounded-full bg-[#ffd76a] px-5 py-2.5 text-sm font-medium text-black" disabled={busy === 'plan'}>{busy === 'plan' ? Y.making : Y.make}</button>
+					<button class="rounded-full bg-[#ffd76a] px-5 py-2.5 text-sm font-medium text-black" disabled={busy === 'plan'}>{#if busy === 'plan'}<span class="uc-spin mr-2"></span>{Y.making}{:else}{Y.make}{/if}</button>
 					{#if form?.planError}<p class="text-sm text-[#ff9b9b]">{Y.planError}</p>{/if}
 				</form>
 			{/if}

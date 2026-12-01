@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/components/Loading.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { reveal } from '#lib/motion.ts';
@@ -12,7 +13,7 @@
 	const DICT = {
 		en: {
 			back: '← All case studies', site: 'Website', store: 'Store page', researched: (n: number) => `Researched by Undercut from ${n} public sources: the team didn’t write this page.`, researchedNone: 'Researched by Undercut from public data: the team didn’t write this page.', yours: 'Is this your app? Tell your story', toldBy: (n: string) => `Told by the founder, ${n}`,
-			gapKind: { gap: 'The gap: asked for in 3 of the 4 apps', angle: 'The gap: what no app here does yet' }, gapWho: 'Who would switch', usersT: 'What its users say', gapFinding: 'Looking for the gap in this market…', shared: 'Asked for in several apps', sec: { walk: 'The walkthrough', why: 'Why it works', money: 'Revenue', growth: 'Growth', marketing: 'Marketing', brand: 'Brand', product: 'Product', users: 'Users', market: 'Market', gap: 'The gap', apply: 'Apply it' }, why: 'Why it works', apply: 'Apply it to your app', applySub: 'What you can copy for your own app, step by step.', ep: (n: number) => `Breakdown #${n}`, nav: { overview: 'Overview', why: 'Why it works', apply: 'Apply it', money: 'Revenue', growth: 'Growth', marketing: 'Marketing', brand: 'Brand', product: 'Product', users: 'Users', market: 'Market', gap: 'The gap', sources: 'Sources' },
+			gapKind: { gap: 'The gap: asked for in 3 of the 4 apps', angle: 'The gap: what no app here does yet' }, gapWho: 'Who would switch', usersT: 'What its users say', gapFinding: 'Looking for the gap in this market…', shared: 'Asked for in several apps', sec: { walk: 'The walkthrough', why: 'Why it works', money: 'Revenue', growth: 'Growth', marketing: 'Marketing', brand: 'Brand', product: 'Product', users: 'Users', market: 'Market', gap: 'The gap', apply: 'Apply it' }, why: 'Why it works', apply: 'Apply it to your app', applySub: 'What you can copy for your own app, step by step.', ep: (n: number) => `Breakdown #${n}`, nav: { overview: 'Overview', why: 'Why it works', apply: 'Apply it', money: 'Revenue', growth: 'Growth', marketing: 'Marketing', brand: 'Brand', product: 'Product', walk: 'Walkthrough', users: 'Users', market: 'Market', gap: 'The gap', sources: 'Sources' },
 			revenue: 'Revenue', verified: 'Verified on TrustMRR', reported: 'As reported by', declared: 'Declared by the founder', noRevenue: 'No public revenue found', installs: 'Downloads (Google Play)', ratings: 'Ratings', grossing: 'Top Grossing (US)', inGenre: (g: string) => `in ${g}`, notTop: 'Not in the top 200', founded: 'Founded',
 			researching: 'Reading public sources about this app (founder interviews, articles, its blog)… This takes about 30 seconds, the page updates by itself.', nothing: 'Public sources say little about this app yet: below is what the stores and its website show.',
 			money: 'How it makes money', pricingFree: 'Free to download', iap: 'In-app purchases', paid: 'Paid app', pricingPage: 'Pricing page', isMoney: 'Is there money in this market?', mStrong: 'Yes: people pay in this market.', mSome: 'Some apps charge: there is a paying public.', mWeak: 'Mostly free apps: it’s hard to charge here.', mUnknown: 'Not enough store data to say.', mSub: (c: number, k: number, g: number) => `${c} of ${k} apps charge · ${g} in the Top Grossing`,
@@ -26,7 +27,7 @@
 		},
 		fr: {
 			back: '← Toutes les études de cas', site: 'Site web', store: 'Page du store', researched: (n: number) => `Étudié par Undercut à partir de ${n} sources publiques : l’équipe n’a pas écrit cette page.`, researchedNone: 'Étudié par Undercut à partir de données publiques : l’équipe n’a pas écrit cette page.', yours: 'C’est votre app ? Racontez votre histoire', toldBy: (n: string) => `Raconté par le fondateur, ${n}`,
-			gapKind: { gap: 'Le trou : demandé dans 3 apps sur 4', angle: 'Le trou : ce qu’aucune app ne fait encore' }, gapWho: 'Qui changerait', usersT: 'Ce que disent ses utilisateurs', gapFinding: 'On cherche le trou de ce marché…', shared: 'Demandé dans plusieurs apps', sec: { walk: 'Le parcours', why: 'Pourquoi ça marche', money: 'Revenus', growth: 'Croissance', marketing: 'Marketing', brand: 'Marque', product: 'Produit', users: 'Utilisateurs', market: 'Marché', gap: 'Le trou', apply: 'L’appliquer' }, why: 'Pourquoi ça marche', apply: 'L’appliquer à votre app', applySub: 'Ce que vous pouvez copier pour votre app, étape par étape.', ep: (n: number) => `Breakdown n° ${n}`, nav: { overview: 'Résumé', why: 'Pourquoi', apply: 'L’appliquer', money: 'Revenus', growth: 'Croissance', marketing: 'Marketing', brand: 'Marque', product: 'Produit', users: 'Utilisateurs', market: 'Marché', gap: 'Le trou', sources: 'Sources' },
+			gapKind: { gap: 'Le trou : demandé dans 3 apps sur 4', angle: 'Le trou : ce qu’aucune app ne fait encore' }, gapWho: 'Qui changerait', usersT: 'Ce que disent ses utilisateurs', gapFinding: 'On cherche le trou de ce marché…', shared: 'Demandé dans plusieurs apps', sec: { walk: 'Le parcours', why: 'Pourquoi ça marche', money: 'Revenus', growth: 'Croissance', marketing: 'Marketing', brand: 'Marque', product: 'Produit', users: 'Utilisateurs', market: 'Marché', gap: 'Le trou', apply: 'L’appliquer' }, why: 'Pourquoi ça marche', apply: 'L’appliquer à votre app', applySub: 'Ce que vous pouvez copier pour votre app, étape par étape.', ep: (n: number) => `Breakdown n° ${n}`, nav: { overview: 'Résumé', why: 'Pourquoi', apply: 'L’appliquer', money: 'Revenus', growth: 'Croissance', marketing: 'Marketing', brand: 'Marque', product: 'Produit', walk: 'Le parcours', users: 'Utilisateurs', market: 'Marché', gap: 'Le trou', sources: 'Sources' },
 			revenue: 'Revenus', verified: 'Vérifié sur TrustMRR', reported: 'Selon', declared: 'Déclaré par le fondateur', noRevenue: 'Aucun revenu public trouvé', installs: 'Téléchargements (Google Play)', ratings: 'Notes', grossing: 'Top Grossing (US)', inGenre: (g: string) => `en ${g}`, notTop: 'Hors du top 200', founded: 'Fondée',
 			researching: 'On lit les sources publiques sur cette app (interviews du fondateur, articles, son blog)… Environ 30 secondes, la page se met à jour toute seule.', nothing: 'Les sources publiques disent encore peu de choses sur cette app : voici ce que montrent les stores et son site.',
 			money: 'Comment elle gagne de l’argent', pricingFree: 'Gratuite au téléchargement', iap: 'Achats intégrés', paid: 'App payante', pricingPage: 'Page des prix', isMoney: 'Y a-t-il de l’argent dans ce marché ?', mStrong: 'Oui : les gens paient dans ce marché.', mSome: 'Certaines apps font payer : il y a un public qui paie.', mWeak: 'Surtout des apps gratuites : difficile de faire payer ici.', mUnknown: 'Pas assez de données des stores pour le dire.', mSub: (c: number, k: number, g: number) => `${c} apps sur ${k} font payer · ${g} dans le Top Grossing`,
@@ -40,7 +41,7 @@
 		},
 		es: {
 			back: '← Todos los case studies', site: 'Web', store: 'Ficha en la tienda', researched: (n: number) => `Investigado por Undercut con ${n} fuentes públicas: el equipo no ha escrito esta página.`, researchedNone: 'Investigado por Undercut con datos públicos: el equipo no ha escrito esta página.', yours: '¿Es tu app? Cuenta tu historia', toldBy: (n: string) => `Contado por el founder, ${n}`,
-			gapKind: { gap: 'El hueco: lo piden en 3 de las 4 apps', angle: 'El hueco: lo que ninguna app hace todavía' }, gapWho: 'Quién se cambiaría', usersT: 'Lo que dicen sus usuarios', gapFinding: 'Buscando el hueco de este mercado…', shared: 'Lo piden en varias apps', sec: { walk: 'El recorrido', why: 'Por qué funciona', money: 'Ingresos', growth: 'Crecimiento', marketing: 'Marketing', brand: 'Marca', product: 'Producto', users: 'Usuarios', market: 'Mercado', gap: 'El hueco', apply: 'Aplícalo' }, why: 'Por qué funciona', apply: 'Aplícalo a tu app', applySub: 'Lo que puedes copiar para tu propia app, paso a paso.', ep: (n: number) => `Breakdown #${n}`, nav: { overview: 'Resumen', why: 'Por qué funciona', apply: 'Aplícalo', money: 'Ingresos', growth: 'Crecimiento', marketing: 'Marketing', brand: 'Marca', product: 'Producto', users: 'Usuarios', market: 'Mercado', gap: 'El hueco', sources: 'Fuentes' },
+			gapKind: { gap: 'El hueco: lo piden en 3 de las 4 apps', angle: 'El hueco: lo que ninguna app hace todavía' }, gapWho: 'Quién se cambiaría', usersT: 'Lo que dicen sus usuarios', gapFinding: 'Buscando el hueco de este mercado…', shared: 'Lo piden en varias apps', sec: { walk: 'El recorrido', why: 'Por qué funciona', money: 'Ingresos', growth: 'Crecimiento', marketing: 'Marketing', brand: 'Marca', product: 'Producto', users: 'Usuarios', market: 'Mercado', gap: 'El hueco', apply: 'Aplícalo' }, why: 'Por qué funciona', apply: 'Aplícalo a tu app', applySub: 'Lo que puedes copiar para tu propia app, paso a paso.', ep: (n: number) => `Breakdown #${n}`, nav: { overview: 'Resumen', why: 'Por qué funciona', apply: 'Aplícalo', money: 'Ingresos', growth: 'Crecimiento', marketing: 'Marketing', brand: 'Marca', product: 'Producto', walk: 'El recorrido', users: 'Usuarios', market: 'Mercado', gap: 'El hueco', sources: 'Fuentes' },
 			revenue: 'Ingresos', verified: 'Verificado en TrustMRR', reported: 'Según', declared: 'Declarado por el founder', noRevenue: 'No encontramos ingresos públicos', installs: 'Descargas (Google Play)', ratings: 'Valoraciones', grossing: 'Top Grossing (EE. UU.)', inGenre: (g: string) => `en ${g}`, notTop: 'Fuera del top 200', founded: 'Fundada',
 			researching: 'Estamos leyendo fuentes públicas sobre esta app (entrevistas al founder, artículos, su blog)… Tarda unos 30 segundos y la página se actualiza sola.', nothing: 'Las fuentes públicas todavía dicen poco de esta app: abajo tienes lo que muestran las tiendas y su web.',
 			money: 'Cómo gana dinero', pricingFree: 'Descarga gratis', iap: 'Compras dentro de la app', paid: 'App de pago', pricingPage: 'Página de precios', isMoney: '¿Hay dinero en este mercado?', mStrong: 'Sí: la gente paga en este mercado.', mSome: 'Algunas apps cobran: hay un público que paga.', mWeak: 'Casi todas son gratis: aquí es difícil cobrar.', mUnknown: 'No hay datos suficientes de las tiendas para saberlo.', mSub: (c: number, k: number, g: number) => `${c} de ${k} apps cobran · ${g} en el Top Grossing`,
@@ -144,7 +145,30 @@
 	};
 	const ADS = $derived({ en: { label: 'See its ads on Meta', text: 'The ads it runs now on Facebook and Instagram (Meta Ad Library).' }, fr: { label: 'Voir ses pubs sur Meta', text: 'Les pubs qu’elle diffuse en ce moment sur Facebook et Instagram (bibliothèque publicitaire de Meta).' }, es: { label: 'Ver sus anuncios en Meta', text: 'Los anuncios que tiene ahora en Facebook e Instagram (biblioteca de anuncios de Meta).' } }[(['en', 'fr', 'es'].includes(data.lang) ? data.lang : 'en') as 'en' | 'fr' | 'es']);
 	const adsUrl = $derived(`https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&media_type=all&search_type=keyword_unordered&q=${encodeURIComponent(data.app.name.split(/\s[-–—|:]\s|:/)[0].trim())}`);
-	const SEC_ICON: Record<string, string> = { why: 'bulb', money: 'bill', growth: 'trend', marketing: 'megaphone', brand: 'image', product: 'grid', walk: 'phone', users: 'chat', market: 'target', gap: 'search', apply: 'check' };
+	// the breakdown's tabs: 5 parts, only the sections this page has; one part shown at a time
+	const PARTS = [
+		{ key: 'overview', icon: 'bulb', ids: ['why', 'money', 'growth'] },
+		{ key: 'marketing', icon: 'megaphone', ids: ['marketing', 'brand'] },
+		{ key: 'product', icon: 'phone', ids: ['product', 'walk'] },
+		{ key: 'users', icon: 'chat', ids: ['users', 'market', 'gap'] },
+		{ key: 'apply', icon: 'check', ids: ['apply'] }
+	];
+	const PART_L = $derived(({ en: { overview: 'Overview', marketing: 'Marketing', product: 'Product', users: 'Users & market', apply: 'Apply it' }, fr: { overview: 'Résumé', marketing: 'Marketing', product: 'Produit', users: 'Utilisateurs et marché', apply: 'L’appliquer' }, es: { overview: 'Resumen', marketing: 'Marketing', product: 'Producto', users: 'Usuarios y mercado', apply: 'Aplícalo' } } as const)[lang]);
+	let present = $state<string[]>([]);
+	let tab = $state('overview');
+	const groups = $derived(PARTS.filter((g) => g.ids.some((id) => present.includes(id))).map((g) => ({ ...g, label: PART_L[g.key as keyof typeof PART_L] })));
+	onMount(() => {
+		present = PARTS.flatMap((g) => g.ids).filter((id) => document.getElementById(id));
+	});
+	$effect(() => {
+		if (groups.length < 2) return;
+		const on = PARTS.find((g) => g.key === tab)?.ids ?? [];
+		for (const id of PARTS.flatMap((g) => g.ids)) {
+			const el = document.getElementById(id);
+			if (el) el.style.display = on.includes(id) ? '' : 'none';
+		}
+	});
+	const SEC_ICON: Record<string, string> = { overview: 'book', why: 'bulb', money: 'bill', growth: 'trend', marketing: 'megaphone', brand: 'image', product: 'grid', walk: 'phone', users: 'chat', market: 'target', gap: 'search', apply: 'check' };
 	const reviewsFrom = (s: string) => (s === 'googleplay' ? 'Google Play' : s === 'appstore' ? 'App Store' : s);
 </script>
 
@@ -247,6 +271,14 @@
 
 
 		{#if R?.thesis || R?.why?.length}
+			<!-- the tabs: the breakdown in 5 parts, one part at a time (no scroll bar, no pills) -->
+			{#if groups.length > 1}
+				<nav class="flex flex-wrap gap-x-7 gap-y-1 border-b border-line" aria-label="Sections">
+					{#each groups as g (g.key)}
+						<button class="-mb-px flex items-center gap-2 border-b-2 py-3 text-[15px] transition-colors {tab === g.key ? 'border-ink font-medium text-ink' : 'border-transparent text-muted hover:text-ink'}" onclick={() => (tab = g.key)} aria-pressed={tab === g.key}><Icon name={g.icon} size={16} />{g.label}</button>
+					{/each}
+				</nav>
+			{/if}
 			<section id="why" class="flex scroll-mt-20 flex-col gap-5 rounded-[28px] bg-ink p-7 text-white sm:p-10" use:reveal>
 				<p class="flex items-center gap-2 text-xs">{#if data.episode}<span class="rounded-full bg-[#ffd76a] px-2.5 py-1 font-semibold text-black">{L.ep(data.episode)}</span>{/if}<span class="font-medium text-white/60 ">{L.why}</span></p>
 				{#if R.thesis}<h2 class="max-w-3xl text-[28px] leading-[1.15] font-medium tracking-tight sm:text-[36px]">{R.thesis}</h2>{/if}
@@ -279,7 +311,7 @@
 		{#if data.launch?.member}<LaunchBox launch={data.launch} comments={data.comments} member={data.member} founder={data.founder} signedIn={data.signedIn} inApp={Boolean(data.inApp)} {lang} slug={data.slug} app={data.app.name} {form} />{/if}
 
 		{#if !data.gate && !data.researched}
-			<p class="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-sm text-ink-2"><span class="size-2 animate-pulse rounded-full bg-[#1a56db]"></span>{L.researching}</p>
+			<div class="rounded-2xl bg-white px-5 py-4"><Loading lines={2} text={L.researching} /></div>
 		{:else if !data.gate && !R}
 			<p class="rounded-2xl bg-white px-5 py-4 text-sm text-ink-2">{L.nothing}</p>
 		{/if}
@@ -409,7 +441,7 @@
 						<p class="text-xs text-muted">{WK.note}</p>
 					</section>
 				{:else if data.walking}
-					<p class="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-sm text-ink-2"><span class="size-2 animate-pulse rounded-full bg-[#14a38b]"></span>{WK.making}</p>
+					<div class="rounded-2xl bg-white px-5 py-4"><Loading lines={2} text={WK.making} /></div>
 				{/if}
 
 				<!-- users: what they love and what they hate, each with its real reviews (the first one open) -->
@@ -482,7 +514,7 @@
 							{#if G.who}<p class="text-sm text-white/60"><b class="font-medium text-white">{L.gapWho}:</b> {G.who}</p>{/if}
 						</div>
 					{:else}
-						<p class="flex items-center gap-3 text-white/70"><span class="size-2 animate-pulse rounded-full bg-[#ffd76a]"></span>{L.gapFinding}</p>
+						<Loading dark lines={3} text={L.gapFinding} />
 					{/if}
 					{#if data.gaps.length}
 						<div class="flex flex-col gap-3 border-t border-white/10 pt-5">

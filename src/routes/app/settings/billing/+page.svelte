@@ -8,8 +8,11 @@
 	const sub = $derived(data.sub);
 	const price = $derived((data.founder ? data.price.founder : data.price.full).replace('/mo', ''));
 	// one clear status for the top card
+	const A = $derived({ en: { label: 'Full access', plan: 'Full access', text: 'You are the admin: every part of Undercut is open, nothing to pay.' }, fr: { label: 'Accès complet', plan: 'Accès complet', text: 'Vous êtes l’admin : tout Undercut est ouvert, rien à payer.' }, es: { label: 'Acceso completo', plan: 'Acceso completo', text: 'Eres la admin: todo Undercut está abierto, sin pagar nada.' } }[(['en', 'fr', 'es'].includes(data.lang) ? data.lang : 'en') as 'en' | 'fr' | 'es']);
 	const status = $derived(
-		data.lifetime
+		data.admin
+			? { label: A.label, tone: 'good' }
+			: data.lifetime
 			? { label: B.stLifetime, tone: 'good' }
 			: sub?.status === 'past_due'
 				? { label: B.stPastDue, tone: 'bad' }
@@ -40,8 +43,10 @@
 				<span class="rounded-full px-3 py-1 text-xs font-medium {status.tone === 'good' ? 'bg-[#7cf29a]/15 text-[#7cf29a]' : status.tone === 'bad' ? 'bg-[#ff6b5e]/15 text-[#ff9b92]' : 'bg-white/10 text-white/70'}">{status.label}</span>
 			</div>
 			<div>
-				<p class="text-2xl font-medium tracking-tight">{paidLike ? B.plan : B.free}</p>
-				{#if data.lifetime}
+				<p class="text-2xl font-medium tracking-tight">{data.admin ? A.plan : paidLike ? B.plan : B.free}</p>
+				{#if data.admin}
+					<p class="mt-1 text-sm text-white/70">{A.text}</p>
+				{:else if data.lifetime}
 					<p class="mt-1 text-sm text-white/70">{B.lifetime}</p>
 				{:else if data.full || data.freeUntil || data.founder}
 					<p class="mt-2 flex items-baseline gap-2">{#if data.founder}<span class="text-white/40 line-through">{data.price.full.replace('/mo', '')}</span>{/if}<span class="big text-4xl">{price}</span><span class="text-sm text-white/60">{B.month}</span></p>
@@ -56,7 +61,9 @@
 				<p class="text-sm text-white/75">{B.freeUntil(day(data.freeUntil))}</p>
 			{/if}
 			<div class="mt-auto flex flex-wrap gap-2">
-				{#if data.full && data.hasCustomer}
+				{#if data.admin}
+					<!-- nothing to pay -->
+				{:else if data.full && data.hasCustomer}
 					<form method="POST" action="?/portal"><button class="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black">{B.invoices}</button></form>
 				{:else if data.lifetime}
 					<!-- nothing to pay -->

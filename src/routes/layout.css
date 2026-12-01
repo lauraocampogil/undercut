@@ -776,3 +776,33 @@ select.select:hover {
 		animation: none;
 	}
 }
+
+/* a small spinner inside a button while its action runs (never "…" alone) */
+.uc-spin {
+	display: inline-block;
+	width: 15px;
+	height: 15px;
+	border-radius: 999px;
+	border: 2px solid currentColor;
+	border-right-color: transparent;
+	vertical-align: -2px;
+	animation: uc-spin 0.7s linear infinite;
+}
+@keyframes uc-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.uc-spin {
+		animation-duration: 2s;
+	}
+}
+
+/* the scroll-in animation is off: anything that still has the class shows at once */
+.js .reveal,
+.js .reveal [data-stagger] {
+	opacity: 1 !important;
+	transform: none !important;
+	filter: none !important;
+}

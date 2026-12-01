@@ -85,7 +85,7 @@
 				<label class="flex flex-col gap-1.5 rounded-2xl bg-[#fff8e1] p-4 text-sm font-medium"><span class="inline-flex translate-y-[2px]"><Icon name="rocket" size={15} /></span> {L.day}<input name="day" type="date" class="input font-normal sm:max-w-56" min={data.today} max={new Date(Date.parse(data.today) + 60 * 864e5).toISOString().slice(0, 10)} value={data.launched?.day ?? data.today} /><span class="text-xs font-normal text-muted">{L.dayHint}</span></label>
 			{/if}
 			{#if form?.storyError && form.slug === story.slug}<p class="rounded-2xl bg-bad-bg px-4 py-3 text-sm text-bad">{form.storyError === 'short' ? L.tooShort : L.notYours}</p>{/if}
-			<button class="btn btn-primary justify-center py-3 text-[15px]" disabled={busy === 'story'}>{busy === 'story' ? L.writing : L.publish}</button>
+			<button class="btn btn-primary justify-center py-3 text-[15px]" disabled={busy === 'story'}>{#if busy === 'story'}<span class="uc-spin mr-2"></span>{L.writing}{:else}{L.publish}{/if}</button>
 		</form>
 	{:else if !p}
 		<!-- step 1a: which app -->
@@ -93,7 +93,7 @@
 			<label for="add-url" class="text-sm font-medium">{L.which}</label>
 			<div class="flex flex-col gap-2 sm:flex-row">
 				<input id="add-url" name="url" class="input" value={form?.input ?? ''} placeholder="https://apps.apple.com/app/… · yourapp.com" required />
-				<button class="btn btn-primary shrink-0" disabled={busy === 'find'}>{busy === 'find' ? '…' : T.find}</button>
+				<button class="btn btn-primary shrink-0" disabled={busy === 'find'}>{#if busy === 'find'}<span class="uc-spin"></span>{:else}{T.find}{/if}</button>
 			</div>
 			{#if form?.error}<p class="rounded-2xl bg-bad-bg px-4 py-3 text-sm text-bad">{err(form.error)}</p>{/if}
 		</form>
@@ -112,12 +112,12 @@
 						<p class="text-sm text-ink-2">{T.codeSent(sentTo)}</p>
 						<form method="POST" action={act('code')} use:enhance={go('code')} class="flex flex-col gap-2 sm:flex-row">
 							<input name="code" class="input text-center text-lg tracking-[0.4em] sm:w-44" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label={T.code} required />
-							<button class="btn btn-primary" disabled={busy === 'code'}>{busy === 'code' ? '…' : T.confirm}</button>
+							<button class="btn btn-primary" disabled={busy === 'code'}>{#if busy === 'code'}<span class="uc-spin"></span>{:else}{T.confirm}{/if}</button>
 						</form>
 					{:else}
 						<form method="POST" action={act('send')} use:enhance={go('send')} class="flex flex-col gap-2 sm:flex-row">
 							<input name="email" type="email" class="input" value={form?.email ?? ''} placeholder={T.emailPh(p.domain)} required />
-							<button class="btn btn-primary shrink-0" disabled={busy === 'send'}>{busy === 'send' ? '…' : T.send}</button>
+							<button class="btn btn-primary shrink-0" disabled={busy === 'send'}>{#if busy === 'send'}<span class="uc-spin"></span>{:else}{T.send}{/if}</button>
 						</form>
 					{/if}
 				</div>
@@ -128,7 +128,7 @@
 						<code class="min-w-0 flex-1 truncate text-xs">{p.tag}</code>
 						<button type="button" class="text-xs font-medium underline" onclick={() => copy('tag', p.tag)}>{copied === 'tag' ? T.copied : T.copy}</button>
 					</div>
-					<form method="POST" action={act('tag')} use:enhance={go('tag')}><button class="btn btn-ghost" disabled={busy === 'tag'}>{busy === 'tag' ? '…' : T.check}</button></form>
+					<form method="POST" action={act('tag')} use:enhance={go('tag')}><button class="btn btn-ghost" disabled={busy === 'tag'}>{#if busy === 'tag'}<span class="uc-spin"></span>{:else}{T.check}{/if}</button></form>
 				</div>
 				{#if form?.error}<p class="rounded-2xl bg-bad-bg px-4 py-3 text-sm text-bad">{err(form.error)}</p>{/if}
 				{#if !data.want}<form method="POST" action="?/reset" use:enhance={go('reset')}><button class="text-xs text-muted underline">{L.other}</button></form>{/if}

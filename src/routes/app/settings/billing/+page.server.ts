@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { isOwnerAdmin } from '#lib/server/access.ts';
 import { getAccount, getBilling } from '#lib/server/store.ts';
 import { checkoutUrl, confirmCheckout, isFounder, portalUrl, stripeReady, subscriptionInfo, syncSubscription } from '#lib/server/billing.ts';
 import { listAnalyses } from '#lib/server/reviewdb.ts';
@@ -20,7 +21,8 @@ export const load = async ({ url, locals }) => {
 	const log = readData<{ at: string; cached: boolean }[]>('analysis-log.json', []).filter((u) => u.at.slice(0, 10) === today);
 	const used = log.filter((u) => !full || !u.cached).length;
 	const usage = { used, limit: full ? PRICE.paidAnalyses : PRICE.freeAnalyses, products: listAnalyses().length, database: (await listProducts().catch(() => [])).length };
-	return { usage, sub: await subscriptionInfo(), lifetime: Boolean(acc.beta), freeUntil: acc.freeUntil && Date.now() < Date.parse(acc.freeUntil) ? acc.freeUntil : null, founder: await isFounder(locals.user?.email), notified: readData<boolean>('notify-paid.json', false), full: b.plan !== 'trial', hasCustomer: Boolean(b.customerId), stripe: stripeReady(), status, price: PRICE };
+	// the admin (ADMIN_EMAILS) has the whole of Undercut without paying: say so instead of "free plan"
+	return { admin: isOwnerAdmin(locals), usage, sub: await subscriptionInfo(), lifetime: Boolean(acc.beta), freeUntil: acc.freeUntil && Date.now() < Date.parse(acc.freeUntil) ? acc.freeUntil : null, founder: await isFounder(locals.user?.email), notified: readData<boolean>('notify-paid.json', false), full: b.plan !== 'trial', hasCustomer: Boolean(b.customerId), stripe: stripeReady(), status, price: PRICE };
 };
 
 export const actions = {
