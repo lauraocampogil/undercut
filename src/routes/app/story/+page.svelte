@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import { PUB } from '#lib/public-i18n.ts';
 	let { data, form } = $props();
@@ -46,7 +47,7 @@
 	<!-- header: the app, and what telling its story gives -->
 	<header class="flex flex-col gap-4 rounded-[28px] bg-ink p-6 text-white sm:p-8">
 		<div class="flex items-center gap-4">
-			{#if app?.icon}<img src={app.icon} alt="" class="size-16 rounded-[18px] border border-white/10 bg-white" />{:else}<span class="grid size-16 place-items-center rounded-[18px] bg-white/10 text-3xl">✍️</span>{/if}
+			{#if app?.icon}<img src={app.icon} alt="" class="size-16 rounded-[18px] border border-white/10 bg-white" />{:else}<span class="grid size-16 place-items-center rounded-[18px] bg-white/10 text-3xl"><span class="inline-flex translate-y-[2px]"><Icon name="pen" size={15} /></span> </span>{/if}
 			<h1 class="text-[30px] leading-tight font-semibold tracking-tight sm:text-[36px]">{app ? L.titleOf(app.name) : L.title}</h1>
 		</div>
 		<p class="max-w-2xl text-[15px] leading-relaxed text-white/75">{L.sub}</p>
@@ -66,7 +67,7 @@
 		<!-- step 2: the story -->
 		{@const s = (form?.slug === story.slug ? form?.answers : null) ?? story.story}
 		<form method="POST" action={act('story')} use:enhance={go('story')} class="card flex flex-col gap-4 p-6 sm:p-8">
-			<p class="rounded-2xl bg-[#fff8e1] px-4 py-3 text-sm text-ink-2">💡 {L.short}</p>
+			<p class="rounded-2xl bg-[#fff8e1] px-4 py-3 text-sm text-ink-2"><span class="inline-flex translate-y-[2px]"><Icon name="bulb" size={15} /></span> {L.short}</p>
 			<input type="hidden" name="slug" value={story.slug} />
 			<div class="grid gap-3 sm:grid-cols-2">
 				<label class="flex flex-col gap-1.5 text-sm font-medium">{L.name}<input name="name" class="input font-normal" required maxlength="80" value={s?.name ?? data.account?.name ?? ''} /></label>
@@ -81,7 +82,7 @@
 			</div>
 			<label class="flex flex-col gap-1.5 text-sm font-medium">{L.advice}<input name="advice" class="input font-normal" maxlength="400" value={s?.advice ?? ''} /></label>
 			{#if !data.launched?.live}
-				<label class="flex flex-col gap-1.5 rounded-2xl bg-[#fff8e1] p-4 text-sm font-medium">🚀 {L.day}<input name="day" type="date" class="input font-normal sm:max-w-56" min={data.today} max={new Date(Date.parse(data.today) + 60 * 864e5).toISOString().slice(0, 10)} value={data.launched?.day ?? data.today} /><span class="text-xs font-normal text-muted">{L.dayHint}</span></label>
+				<label class="flex flex-col gap-1.5 rounded-2xl bg-[#fff8e1] p-4 text-sm font-medium"><span class="inline-flex translate-y-[2px]"><Icon name="rocket" size={15} /></span> {L.day}<input name="day" type="date" class="input font-normal sm:max-w-56" min={data.today} max={new Date(Date.parse(data.today) + 60 * 864e5).toISOString().slice(0, 10)} value={data.launched?.day ?? data.today} /><span class="text-xs font-normal text-muted">{L.dayHint}</span></label>
 			{/if}
 			{#if form?.storyError && form.slug === story.slug}<p class="rounded-2xl bg-bad-bg px-4 py-3 text-sm text-bad">{form.storyError === 'short' ? L.tooShort : L.notYours}</p>{/if}
 			<button class="btn btn-primary justify-center py-3 text-[15px]" disabled={busy === 'story'}>{busy === 'story' ? L.writing : L.publish}</button>
@@ -106,7 +107,7 @@
 		{:else}
 			<div class="card flex flex-col gap-5 p-6 sm:p-8">
 				<div class="flex flex-col gap-3">
-					<p class="font-medium">✉️ {T.byEmail}</p>
+					<p class="font-medium"><span class="inline-flex translate-y-[2px]"><Icon name="chat" size={15} /></span> {T.byEmail}</p>
 					{#if sentTo}
 						<p class="text-sm text-ink-2">{T.codeSent(sentTo)}</p>
 						<form method="POST" action={act('code')} use:enhance={go('code')} class="flex flex-col gap-2 sm:flex-row">
@@ -121,7 +122,7 @@
 					{/if}
 				</div>
 				<div class="flex flex-col gap-3 border-t border-line pt-5">
-					<p class="font-medium">🏷️ {T.byTag}</p>
+					<p class="font-medium"><span class="inline-flex translate-y-[2px]"><Icon name="tag" size={15} /></span> {T.byTag}</p>
 					<p class="text-xs text-muted">{T.tagText}</p>
 					<div class="flex items-center gap-2 rounded-xl bg-tile p-3">
 						<code class="min-w-0 flex-1 truncate text-xs">{p.tag}</code>
@@ -146,7 +147,7 @@
 						{#if m.icon}<img src={m.icon} alt="" class="size-10 rounded-xl border border-line" />{/if}
 						<p class="flex-1 font-medium">{m.name} <span class="ml-1 rounded-full bg-good-bg px-2 py-0.5 text-xs text-good">✓ {L.told}</span></p>
 						<button class="text-sm underline" onclick={() => (editing = m.slug)}>{L.edit}</button>
-						<a href="/app/p/{m.slug}" class="btn btn-primary">{L.see} →</a>
+						<a href="/app/p/{m.slug}" class="btn btn-primary">{L.see}</a>
 					</div>
 					<p class="text-xs text-muted">{L.badge}</p>
 					<img src="/p/{m.slug}/badge.svg" alt="" height="34" class="self-start" />

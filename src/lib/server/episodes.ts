@@ -37,8 +37,12 @@ export async function weeklyEpisode(force = false) {
 		if (!force && last && Date.now() - Date.parse(last.at) < EVERY) return null;
 		const taken = new Set(eps.map((e) => e.slug));
 		// small apps first (Undercut's focus): founder stories, then the most rated small apps
+		// a new app for the readers: never one already in the library (it joins the library with its breakdown)
+		const { librarySlugs } = await import('./public.ts');
+		const lib = await librarySlugs().catch(() => new Set<string>());
 		const rows = (await listProducts()).filter((r) => !taken.has(r.slug) && r.app.icon);
-		const pick = [...rows.filter((r) => r.founder), ...rows.filter((r) => isSmall(r)).sort((a, b) => (b.bd?.ratings ?? 0) - (a.bd?.ratings ?? 0)), ...rows][0];
+		const fresh = rows.filter((r) => !lib.has(r.slug));
+		const pick = [...rows.filter((r) => r.founder), ...fresh.filter((r) => isSmall(r)).sort((a, b) => (b.bd?.ratings ?? 0) - (a.bd?.ratings ?? 0)), ...fresh][0];
 		if (!pick) return null;
 		const r = await researchOf(pick.slug, true);
 		if (!r || !(r as { l?: unknown }).l) return null; // nothing public to tell: try another one next hour
@@ -54,7 +58,7 @@ export type EpisodeCard = { n: number; slug: string; at: string; name: string; i
 
 // the card's revenue: always a short figure — the published one, else the Undercut estimate (marked as such)
 function rev(text: string | null, p: Awaited<ReturnType<typeof cardsOf>>[number], lang: string): { revenue: string | null; revenueEst: boolean } {
-	const f = text ? figureOf(text) : null;
+	const f = text ? figureOf(text, lang) : null;
 	if (f) return { revenue: f.figure, revenueEst: false };
 	const e = estimate({ installs: p.traction?.installs, ratings: p.traction?.ratings ?? (p.app.count || null), price: p.pricing?.price ?? p.app.price, iap: p.pricing?.iap, grossing: p.traction?.grossing, released: p.traction?.released });
 	return e ? { revenue: formatRange(e, lang), revenueEst: true } : { revenue: null, revenueEst: false };

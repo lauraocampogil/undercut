@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import SiteNav from '#lib/components/SiteNav.svelte';
 	import { reveal } from '#lib/motion.ts';
 	let { data } = $props();
@@ -40,7 +41,7 @@
 		<header class="flex flex-col gap-4" use:reveal>
 			<h1 class="display text-5xl sm:text-6xl">{L.title}</h1>
 			<p class="max-w-2xl text-[17px] leading-relaxed text-ink-2">{L.sub}</p>
-			<a href={launchHref} class="btn btn-primary self-start">🚀 {L.launch}</a>
+			<a href={launchHref} class="btn btn-primary self-start"><span class="inline-flex translate-y-[2px]"><Icon name="rocket" size={15} /></span> {L.launch}</a>
 		</header>
 
 		<section class="flex flex-col gap-3">
@@ -49,7 +50,7 @@
 				<p class="text-xs text-muted">{L.resets}</p>
 			</div>
 			{#each data.week as r (r.slug)}{@render row(r, true)}{:else}
-				<a href={launchHref} class="rounded-[20px] border border-dashed border-black/20 p-8 text-center text-ink-2 hover:border-black/40">{L.empty} →</a>
+				<a href={launchHref} class="rounded-[20px] border border-dashed border-black/20 p-8 text-center text-ink-2 hover:border-black/40">{L.empty}</a>
 			{/each}
 		</section>
 

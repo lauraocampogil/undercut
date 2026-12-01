@@ -14,7 +14,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 /** Runs inside a workspace (scheduler). Sends at most once a day, after 7:00 (Brussels ≈ 6:00 UTC). */
 export async function sendIdeaEmail() {
-	if (new Date().getUTCHours() < 6) return;
+	const { brussels } = await import('./marketing.ts');
+	if (brussels().hour < 12) return; // the idea of the day goes out at noon, Brussels time
 	const day = new Date().toISOString().slice(0, 10);
 	if (readData<string | null>('idea-email.json', null) === day) return;
 	const acc = getAccount();
@@ -23,11 +24,17 @@ export async function sendIdeaEmail() {
 	const idea = await ideaOf();
 	if (!idea || idea.date !== day) return; // never yesterday's idea in today's email
 	writeData('idea-email.json', day);
-	const lang = mailLang(acc.language);
+	const monday = new Date().getUTCDay() === 1 && Boolean(readData<unknown>('my-app.json', null)); // Mondays: the member's week is waiting
+	const m = await ideaEmail(idea, acc.language, acc.email, monday);
+	await sendEmail(acc.email, m.subject, m.html, unsubscribeLink(acc.email)).catch((e) => console.warn('[idea email]', (e as Error).message));
+}
+
+/** The idea email itself (also sent as a test from the admin page). */
+export async function ideaEmail(idea: NonNullable<Awaited<ReturnType<typeof ideaOf>>>, language: string, to: string, monday = false) {
+	const lang = mailLang(language);
 	const t = T[lang];
 	const c = idea.copy[lang] ?? idea.copy.en;
 	const app = appUrl();
-	const monday = new Date().getUTCDay() === 1 && Boolean(readData<unknown>('my-app.json', null)); // Mondays: the member's week is waiting
 	const btn = (href: string, label: string, primary: boolean) =>
 		`<a href="${href}" style="display:inline-block;margin:6px 8px 6px 0;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;${primary ? 'background:#ffd76a;color:#0d0d0d' : 'background:#0d0d0d;color:#ffffff'}">${label}</a>`;
 	// the top 3 launches of the week: small apps get seen by every member
@@ -41,7 +48,7 @@ export async function sendIdeaEmail() {
 <p style="font-size:16px;line-height:1.55;color:#333">${esc(c.oneLiner)}</p>
 <p style="font-size:14px;color:#333;background:#f4f4f2;border-radius:14px;padding:14px 16px"><b>${idea.scores.demand}</b> ${t.demand} · <b>${idea.scores.pain}%</b> ${t.pain} · ${t.failing(idea.scores.failing, idea.scores.of)}</p>
 <p>${btn(`${app}/app/start?idea=${idea.date}`, t.start, true)}${btn(`${app}/app/idea`, t.open, false)}</p>${monday ? `<hr style="border:none;border-top:1px solid #eee;margin:24px 0"><p style="font-size:15px">${t.week}</p><p>${btn(`${app}/app/launch`, t.weekBtn, false)}</p>` : ''}${launchesHtml}`,
-		{ lang, to: acc.email }
+		{ lang, to }
 	);
-	await sendEmail(acc.email, t.subject(c.title), html, unsubscribeLink(acc.email)).catch((e) => console.warn('[idea email]', (e as Error).message));
+	return { subject: t.subject(c.title), html };
 }

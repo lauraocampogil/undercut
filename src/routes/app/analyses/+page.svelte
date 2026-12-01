@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { replaceState, goto } from '$app/navigation';
 	import { enhance, applyAction } from '$app/forms';
 	import ScanScreen from '#lib/components/ScanScreen.svelte';
@@ -53,6 +54,9 @@
 			}
 		}
 	}
+	// leaving the page stops following the scan: it goes on on the server and shows up in "your earlier searches",
+	// but it never pulls you back here from another page
+	onDestroy(() => polling++);
 	function resetScan() {
 		polling++;
 		busy = false;

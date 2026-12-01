@@ -14,7 +14,7 @@ export function langOf(cookies: { get(name: string): string | undefined }): AppL
 
 const en = {
 	locale: 'en-GB',
-	nav: { launches: 'Launches', members: 'Members only', home: 'Home', breakdowns: 'Breakdowns', idea: 'Ideas', following: 'Following', database: 'Case studies', launch: 'Your app', claimed: 'My products', billing: 'Billing', account: 'Settings', logout: 'Log out', language: 'Language', free: 'Free plan', full: 'Full database', unlock: 'Unlock the database', unlockText: 'Every product, every review and 10 analyses a day.', seePlan: 'See the plan →' },
+	nav: { markets: 'Markets', launches: 'Launches', members: 'Members only', home: 'Home', breakdowns: 'Breakdowns', idea: 'Ideas', following: 'Following', database: 'Case studies', launch: 'My marketing', claimed: 'My products', billing: 'Billing', account: 'Settings', logout: 'Log out', language: 'Language', free: 'Free plan', full: 'Full database', unlock: 'Unlock the database', unlockText: 'Every product, every review and 10 analyses a day.', seePlan: 'See the plan →' },
 	kinds: { feature: 'Feature', pricing: 'Pricing', ux: 'Experience', support: 'Support', content: 'Content', other: 'Other', reliability: 'Reliability' } as Record<string, string>,
 	signal: { Strong: 'Strong', Medium: 'Medium', Low: 'Low' } as Record<string, string>,
 	scan: {
@@ -279,7 +279,7 @@ export type AppDict = typeof en;
 
 const fr: AppDict = {
 	locale: 'fr-FR',
-	nav: { launches: 'Lancements', members: 'Réservé aux membres', home: 'Accueil', breakdowns: 'Breakdowns', idea: 'Idées', following: 'Suivis', database: 'Études de cas', launch: 'Votre app', claimed: 'Mes produits', billing: 'Abonnement', account: 'Réglages', logout: 'Se déconnecter', language: 'Langue', free: 'Plan gratuit', full: 'Base complète', unlock: 'Débloquer la base', unlockText: 'Tous les produits, tous les avis et 10 analyses par jour.', seePlan: 'Voir l’offre →' },
+	nav: { markets: 'Marchés', launches: 'Lancements', members: 'Réservé aux membres', home: 'Accueil', breakdowns: 'Breakdowns', idea: 'Idées', following: 'Suivis', database: 'Études de cas', launch: 'Mon marketing', claimed: 'Mes produits', billing: 'Abonnement', account: 'Réglages', logout: 'Se déconnecter', language: 'Langue', free: 'Plan gratuit', full: 'Base complète', unlock: 'Débloquer la base', unlockText: 'Tous les produits, tous les avis et 10 analyses par jour.', seePlan: 'Voir l’offre →' },
 	kinds: { feature: 'Fonction', pricing: 'Prix', ux: 'Expérience', support: 'Support', content: 'Contenu', other: 'Autre', reliability: 'Fiabilité' },
 	signal: { Strong: 'Fort', Medium: 'Moyen', Low: 'Faible' },
 	scan: {
@@ -543,7 +543,7 @@ const fr: AppDict = {
 
 const es: AppDict = {
 	locale: 'es-ES',
-	nav: { launches: 'Lanzamientos', members: 'Solo miembros', home: 'Inicio', breakdowns: 'Breakdowns', idea: 'Ideas', following: 'Siguiendo', database: 'Case studies', launch: 'Tu app', claimed: 'Mis productos', billing: 'Suscripción', account: 'Ajustes', logout: 'Cerrar sesión', language: 'Idioma', free: 'Plan gratis', full: 'Base completa', unlock: 'Desbloquear la base', unlockText: 'Todos los productos, todas las reseñas y 10 análisis al día.', seePlan: 'Ver el plan →' },
+	nav: { markets: 'Mercados', launches: 'Lanzamientos', members: 'Solo miembros', home: 'Inicio', breakdowns: 'Breakdowns', idea: 'Ideas', following: 'Siguiendo', database: 'Case studies', launch: 'Mi marketing', claimed: 'Mis productos', billing: 'Suscripción', account: 'Ajustes', logout: 'Cerrar sesión', language: 'Idioma', free: 'Plan gratis', full: 'Base completa', unlock: 'Desbloquear la base', unlockText: 'Todos los productos, todas las reseñas y 10 análisis al día.', seePlan: 'Ver el plan →' },
 	kinds: { feature: 'Función', pricing: 'Precio', ux: 'Experiencia', support: 'Soporte', content: 'Contenido', other: 'Otro', reliability: 'Fiabilidad' },
 	signal: { Strong: 'Fuerte', Medium: 'Media', Low: 'Baja' },
 	scan: {

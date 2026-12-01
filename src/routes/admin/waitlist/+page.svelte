@@ -55,7 +55,7 @@
 	<section class="card flex flex-wrap items-center justify-between gap-4 p-6">
 		<div>
 			<p class="font-medium">Seats · {data.freeTaken} of {data.seatsFree} free · {data.founderTaken} of {data.seats} at €29</p>
-			<p class="mt-1 text-sm text-ink-2">Seats are given when people confirm their email. {data.unconfirmed} people haven’t confirmed yet. <a href="/admin/feedback" class="underline">Beta feedback →</a></p>
+			<p class="mt-1 text-sm text-ink-2">Seats are given when people confirm their email. {data.unconfirmed} people haven’t confirmed yet. <a href="/admin/feedback" class="underline">Beta feedback →</a> · <a href="/admin/emails" class="font-medium underline">Email marketing →</a></p>
 			{#if form && 'reminded' in form}<p class="mt-2 text-sm text-good">Confirmation email sent to {form.reminded} people.</p>{/if}
 		</div>
 		<form method="POST" action="?/remind" onsubmit={(e) => { if (!confirm(`Send the confirmation email to the ${data.unconfirmed} people who haven’t confirmed?`)) e.preventDefault(); }}>

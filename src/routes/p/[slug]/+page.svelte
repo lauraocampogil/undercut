@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Logo from '#lib/components/Logo.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { reveal } from '#lib/motion.ts';
 	import { figureOf, formatRange, type Estimate } from '#lib/estimate.ts';
 	import LaunchBox from '#lib/components/LaunchBox.svelte';
@@ -11,7 +12,7 @@
 	const DICT = {
 		en: {
 			back: '← All case studies', site: 'Website', store: 'Store page', researched: (n: number) => `Researched by Undercut from ${n} public sources: the team didn’t write this page.`, researchedNone: 'Researched by Undercut from public data: the team didn’t write this page.', yours: 'Is this your app? Tell your story', toldBy: (n: string) => `Told by the founder, ${n}`,
-			gapKind: { gap: 'The gap: asked for in 3 of the 4 apps', angle: 'The gap: what no app here does yet' }, gapWho: 'Who would switch', usersT: 'What its users say', gapFinding: 'Looking for the gap in this market…', shared: 'Asked for in several apps', sec: { why: 'Why it works', money: 'Revenue', growth: 'Growth', marketing: 'Marketing', brand: 'Brand', product: 'Product', users: 'Users', market: 'Market', gap: 'The gap', apply: 'Apply it' }, why: 'Why it works', apply: 'Apply it to your app', applySub: 'What you can copy for your own app, step by step.', ep: (n: number) => `Breakdown #${n}`, nav: { overview: 'Overview', why: 'Why it works', apply: 'Apply it', money: 'Revenue', growth: 'Growth', marketing: 'Marketing', brand: 'Brand', product: 'Product', users: 'Users', market: 'Market', gap: 'The gap', sources: 'Sources' },
+			gapKind: { gap: 'The gap: asked for in 3 of the 4 apps', angle: 'The gap: what no app here does yet' }, gapWho: 'Who would switch', usersT: 'What its users say', gapFinding: 'Looking for the gap in this market…', shared: 'Asked for in several apps', sec: { walk: 'The walkthrough', why: 'Why it works', money: 'Revenue', growth: 'Growth', marketing: 'Marketing', brand: 'Brand', product: 'Product', users: 'Users', market: 'Market', gap: 'The gap', apply: 'Apply it' }, why: 'Why it works', apply: 'Apply it to your app', applySub: 'What you can copy for your own app, step by step.', ep: (n: number) => `Breakdown #${n}`, nav: { overview: 'Overview', why: 'Why it works', apply: 'Apply it', money: 'Revenue', growth: 'Growth', marketing: 'Marketing', brand: 'Brand', product: 'Product', users: 'Users', market: 'Market', gap: 'The gap', sources: 'Sources' },
 			revenue: 'Revenue', verified: 'Verified on TrustMRR', reported: 'As reported by', declared: 'Declared by the founder', noRevenue: 'No public revenue found', installs: 'Downloads (Google Play)', ratings: 'Ratings', grossing: 'Top Grossing (US)', inGenre: (g: string) => `in ${g}`, notTop: 'Not in the top 200', founded: 'Founded',
 			researching: 'Reading public sources about this app (founder interviews, articles, its blog)… This takes about 30 seconds, the page updates by itself.', nothing: 'Public sources say little about this app yet: below is what the stores and its website show.',
 			money: 'How it makes money', pricingFree: 'Free to download', iap: 'In-app purchases', paid: 'Paid app', pricingPage: 'Pricing page', isMoney: 'Is there money in this market?', mStrong: 'Yes: people pay in this market.', mSome: 'Some apps charge: there is a paying public.', mWeak: 'Mostly free apps: it’s hard to charge here.', mUnknown: 'Not enough store data to say.', mSub: (c: number, k: number, g: number) => `${c} of ${k} apps charge · ${g} in the Top Grossing`,
@@ -25,7 +26,7 @@
 		},
 		fr: {
 			back: '← Toutes les études de cas', site: 'Site web', store: 'Page du store', researched: (n: number) => `Étudié par Undercut à partir de ${n} sources publiques : l’équipe n’a pas écrit cette page.`, researchedNone: 'Étudié par Undercut à partir de données publiques : l’équipe n’a pas écrit cette page.', yours: 'C’est votre app ? Racontez votre histoire', toldBy: (n: string) => `Raconté par le fondateur, ${n}`,
-			gapKind: { gap: 'Le trou : demandé dans 3 apps sur 4', angle: 'Le trou : ce qu’aucune app ne fait encore' }, gapWho: 'Qui changerait', usersT: 'Ce que disent ses utilisateurs', gapFinding: 'On cherche le trou de ce marché…', shared: 'Demandé dans plusieurs apps', sec: { why: 'Pourquoi ça marche', money: 'Revenus', growth: 'Croissance', marketing: 'Marketing', brand: 'Marque', product: 'Produit', users: 'Utilisateurs', market: 'Marché', gap: 'Le trou', apply: 'L’appliquer' }, why: 'Pourquoi ça marche', apply: 'L’appliquer à votre app', applySub: 'Ce que vous pouvez copier pour votre app, étape par étape.', ep: (n: number) => `Breakdown n° ${n}`, nav: { overview: 'Résumé', why: 'Pourquoi', apply: 'L’appliquer', money: 'Revenus', growth: 'Croissance', marketing: 'Marketing', brand: 'Marque', product: 'Produit', users: 'Utilisateurs', market: 'Marché', gap: 'Le trou', sources: 'Sources' },
+			gapKind: { gap: 'Le trou : demandé dans 3 apps sur 4', angle: 'Le trou : ce qu’aucune app ne fait encore' }, gapWho: 'Qui changerait', usersT: 'Ce que disent ses utilisateurs', gapFinding: 'On cherche le trou de ce marché…', shared: 'Demandé dans plusieurs apps', sec: { walk: 'Le parcours', why: 'Pourquoi ça marche', money: 'Revenus', growth: 'Croissance', marketing: 'Marketing', brand: 'Marque', product: 'Produit', users: 'Utilisateurs', market: 'Marché', gap: 'Le trou', apply: 'L’appliquer' }, why: 'Pourquoi ça marche', apply: 'L’appliquer à votre app', applySub: 'Ce que vous pouvez copier pour votre app, étape par étape.', ep: (n: number) => `Breakdown n° ${n}`, nav: { overview: 'Résumé', why: 'Pourquoi', apply: 'L’appliquer', money: 'Revenus', growth: 'Croissance', marketing: 'Marketing', brand: 'Marque', product: 'Produit', users: 'Utilisateurs', market: 'Marché', gap: 'Le trou', sources: 'Sources' },
 			revenue: 'Revenus', verified: 'Vérifié sur TrustMRR', reported: 'Selon', declared: 'Déclaré par le fondateur', noRevenue: 'Aucun revenu public trouvé', installs: 'Téléchargements (Google Play)', ratings: 'Notes', grossing: 'Top Grossing (US)', inGenre: (g: string) => `en ${g}`, notTop: 'Hors du top 200', founded: 'Fondée',
 			researching: 'On lit les sources publiques sur cette app (interviews du fondateur, articles, son blog)… Environ 30 secondes, la page se met à jour toute seule.', nothing: 'Les sources publiques disent encore peu de choses sur cette app : voici ce que montrent les stores et son site.',
 			money: 'Comment elle gagne de l’argent', pricingFree: 'Gratuite au téléchargement', iap: 'Achats intégrés', paid: 'App payante', pricingPage: 'Page des prix', isMoney: 'Y a-t-il de l’argent dans ce marché ?', mStrong: 'Oui : les gens paient dans ce marché.', mSome: 'Certaines apps font payer : il y a un public qui paie.', mWeak: 'Surtout des apps gratuites : difficile de faire payer ici.', mUnknown: 'Pas assez de données des stores pour le dire.', mSub: (c: number, k: number, g: number) => `${c} apps sur ${k} font payer · ${g} dans le Top Grossing`,
@@ -39,7 +40,7 @@
 		},
 		es: {
 			back: '← Todos los case studies', site: 'Web', store: 'Ficha en la tienda', researched: (n: number) => `Investigado por Undercut con ${n} fuentes públicas: el equipo no ha escrito esta página.`, researchedNone: 'Investigado por Undercut con datos públicos: el equipo no ha escrito esta página.', yours: '¿Es tu app? Cuenta tu historia', toldBy: (n: string) => `Contado por el founder, ${n}`,
-			gapKind: { gap: 'El hueco: lo piden en 3 de las 4 apps', angle: 'El hueco: lo que ninguna app hace todavía' }, gapWho: 'Quién se cambiaría', usersT: 'Lo que dicen sus usuarios', gapFinding: 'Buscando el hueco de este mercado…', shared: 'Lo piden en varias apps', sec: { why: 'Por qué funciona', money: 'Ingresos', growth: 'Crecimiento', marketing: 'Marketing', brand: 'Marca', product: 'Producto', users: 'Usuarios', market: 'Mercado', gap: 'El hueco', apply: 'Aplícalo' }, why: 'Por qué funciona', apply: 'Aplícalo a tu app', applySub: 'Lo que puedes copiar para tu propia app, paso a paso.', ep: (n: number) => `Breakdown #${n}`, nav: { overview: 'Resumen', why: 'Por qué funciona', apply: 'Aplícalo', money: 'Ingresos', growth: 'Crecimiento', marketing: 'Marketing', brand: 'Marca', product: 'Producto', users: 'Usuarios', market: 'Mercado', gap: 'El hueco', sources: 'Fuentes' },
+			gapKind: { gap: 'El hueco: lo piden en 3 de las 4 apps', angle: 'El hueco: lo que ninguna app hace todavía' }, gapWho: 'Quién se cambiaría', usersT: 'Lo que dicen sus usuarios', gapFinding: 'Buscando el hueco de este mercado…', shared: 'Lo piden en varias apps', sec: { walk: 'El recorrido', why: 'Por qué funciona', money: 'Ingresos', growth: 'Crecimiento', marketing: 'Marketing', brand: 'Marca', product: 'Producto', users: 'Usuarios', market: 'Mercado', gap: 'El hueco', apply: 'Aplícalo' }, why: 'Por qué funciona', apply: 'Aplícalo a tu app', applySub: 'Lo que puedes copiar para tu propia app, paso a paso.', ep: (n: number) => `Breakdown #${n}`, nav: { overview: 'Resumen', why: 'Por qué funciona', apply: 'Aplícalo', money: 'Ingresos', growth: 'Crecimiento', marketing: 'Marketing', brand: 'Marca', product: 'Producto', users: 'Usuarios', market: 'Mercado', gap: 'El hueco', sources: 'Fuentes' },
 			revenue: 'Ingresos', verified: 'Verificado en TrustMRR', reported: 'Según', declared: 'Declarado por el founder', noRevenue: 'No encontramos ingresos públicos', installs: 'Descargas (Google Play)', ratings: 'Valoraciones', grossing: 'Top Grossing (EE. UU.)', inGenre: (g: string) => `en ${g}`, notTop: 'Fuera del top 200', founded: 'Fundada',
 			researching: 'Estamos leyendo fuentes públicas sobre esta app (entrevistas al founder, artículos, su blog)… Tarda unos 30 segundos y la página se actualiza sola.', nothing: 'Las fuentes públicas todavía dicen poco de esta app: abajo tienes lo que muestran las tiendas y su web.',
 			money: 'Cómo gana dinero', pricingFree: 'Descarga gratis', iap: 'Compras dentro de la app', paid: 'App de pago', pricingPage: 'Página de precios', isMoney: '¿Hay dinero en este mercado?', mStrong: 'Sí: la gente paga en este mercado.', mSome: 'Algunas apps cobran: hay un público que paga.', mWeak: 'Casi todas son gratis: aquí es difícil cobrar.', mUnknown: 'No hay datos suficientes de las tiendas para saberlo.', mSub: (c: number, k: number, g: number) => `${c} de ${k} apps cobran · ${g} en el Top Grossing`,
@@ -87,7 +88,14 @@
 			es: { others: 'Lo que dicen las fuentes públicas', label: 'Estimación Undercut', how: 'Cómo la calculamos', free: 'Gratis, no se compra nada en la app', basis: (b: Estimate['basis']) => b.giant ? `Una de las apps más grandes del mundo (${b.downloads ? `${big(b.downloads)}+ descargas` : `${big(b.ratings ?? 0)} valoraciones`}${b.rank ? `, #${b.rank} en Top Grossing` : ''}). Sus ingresos son los de una gran empresa: solo decimos que superan 1 M$ al mes.` : b.from === 'grossing' ? `Por su puesto: #${b.rank} en el Top Grossing (EE. UU.) de su categoría. Las apps en ese puesto suelen ingresar este rango al mes (bruto, antes de la comisión de la tienda). Es una estimación, no una cifra de la empresa.` : `${b.downloads ? `${big(b.downloads)}+ descargas en Google Play (×1–1,8 por el App Store)` : `${big(b.ratings ?? 0)} valoraciones (más o menos 1 de cada 50–100 usuarios valora)`}, en ${b.months} meses en la tienda${b.price ? `, a ${b.price}` : ''}. ${!b.paid ? 'Para suscripciones: paga un 2,5–4 % de los usuarios nuevos y se quedan 4–6 meses.' : ''} Es una estimación, no una cifra de la empresa.` }
 		}[lang]
 	);
-	const fig = $derived(R?.revenue ? figureOf(R.revenue.text) : null);
+	const WK = $derived(
+		{
+			en: { title: 'The app, screen by screen', sub: 'What to copy and what to avoid, in the order people use it.', copy: 'Copy it', avoid: 'Avoid it', note: 'From the real screenshots of its store page. We only describe what we can see on them.', making: 'Walking through the app screen by screen…' },
+			fr: { title: 'L’app, écran par écran', sub: 'Ce qu’il faut copier et ce qu’il faut éviter, dans l’ordre où on l’utilise.', copy: 'À copier', avoid: 'À éviter', note: 'D’après les vraies captures de sa page du store. On décrit seulement ce qu’on y voit.', making: 'On parcourt l’app écran par écran…' },
+			es: { title: 'La app, pantalla a pantalla', sub: 'Lo que hay que copiar y lo que hay que evitar, en el orden en que se usa.', copy: 'Cópialo', avoid: 'Evítalo', note: 'Sacado de las capturas reales de su ficha en la tienda. Solo describimos lo que se ve en ellas.', making: 'Recorriendo la app pantalla a pantalla…' }
+		}[lang]
+	);
+	const fig = $derived(R?.revenue ? figureOf(R.revenue.text, lang) : null);
 	const prompts = $derived.by(() => {
 		const name = data.app.name;
 		const gap = data.gaps[0]?.label ?? data.asks[0]?.label ?? '';
@@ -131,8 +139,12 @@
 		product: { fg: '#b45f06', bg: '#fff0de', icon: '▢' },
 		users: { fg: '#c43d3d', bg: '#fde8e8', icon: '♥' },
 		market: { fg: '#3f51b5', bg: '#e9ecff', icon: '⚖' },
-		apply: { fg: '#8a6100', bg: '#fff1c2', icon: '→' }
+		apply: { fg: '#8a6100', bg: '#fff1c2', icon: '→' },
+		walk: { fg: '#0f766e', bg: '#d9f4ef', icon: '▶' }
 	};
+	const ADS = $derived({ en: { label: 'See its ads on Meta', text: 'The ads it runs now on Facebook and Instagram (Meta Ad Library).' }, fr: { label: 'Voir ses pubs sur Meta', text: 'Les pubs qu’elle diffuse en ce moment sur Facebook et Instagram (bibliothèque publicitaire de Meta).' }, es: { label: 'Ver sus anuncios en Meta', text: 'Los anuncios que tiene ahora en Facebook e Instagram (biblioteca de anuncios de Meta).' } }[(['en', 'fr', 'es'].includes(data.lang) ? data.lang : 'en') as 'en' | 'fr' | 'es']);
+	const adsUrl = $derived(`https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&media_type=all&search_type=keyword_unordered&q=${encodeURIComponent(data.app.name.split(/\s[-–—|:]\s|:/)[0].trim())}`);
+	const SEC_ICON: Record<string, string> = { why: 'bulb', money: 'bill', growth: 'trend', marketing: 'megaphone', brand: 'image', product: 'grid', walk: 'phone', users: 'chat', market: 'target', gap: 'search', apply: 'check' };
 	const reviewsFrom = (s: string) => (s === 'googleplay' ? 'Google Play' : s === 'appstore' ? 'App Store' : s);
 </script>
 
@@ -147,10 +159,10 @@
 
 {#snippet head(id: string, title: string, sub = '')}
 	{@const c = TONE[id] ?? TONE.money}
+	<!-- one line: the section's colored icon, then its title (no small uppercase label on top) -->
 	<div class="flex flex-col gap-1.5">
-		<p class="flex items-center gap-2 text-[11px] font-semibold tracking-wider uppercase" style="color:{c.fg}"><span class="grid size-6 place-items-center rounded-lg text-[13px]" style="background:{c.bg}">{c.icon}</span>{L.sec[id as keyof typeof L.sec]}</p>
-		<h2 class="text-[22px] leading-tight font-semibold tracking-tight">{title}</h2>
-		{#if sub}<p class="text-sm text-muted">{sub}</p>{/if}
+		<h2 class="flex items-center gap-3 text-[22px] leading-tight font-semibold tracking-tight"><span class="grid size-9 shrink-0 place-items-center rounded-xl" style="background:{c.bg};color:{c.fg}"><Icon name={SEC_ICON[id] ?? 'book'} size={17} /></span>{title}</h2>
+		{#if sub}<p class="text-sm text-muted sm:pl-12">{sub}</p>{/if}
 	</div>
 {/snippet}
 
@@ -159,12 +171,12 @@
 {/snippet}
 
 {#snippet quote(q: { text: string; stars: number; source: string; date: string })}
-	<blockquote class="border-l-2 border-line pl-3 text-sm leading-relaxed text-ink-2">“{q.text}” <span class="text-xs text-muted">· {'★'.repeat(q.stars)} {reviewsFrom(q.source)}</span></blockquote>
+	<blockquote class="rounded-xl bg-tile px-3 py-2 text-sm leading-relaxed text-ink-2">“{q.text}” <span class="text-xs text-muted">· {'★'.repeat(q.stars)} {reviewsFrom(q.source)}</span></blockquote>
 {/snippet}
 
 <div class={data.inApp ? '' : 'min-h-dvh bg-[#f6f6f4]'} lang={lang}>
 	<div class={data.inApp ? 'flex flex-col gap-6' : 'mx-auto flex max-w-[1100px] flex-col gap-6 px-5 py-6 sm:px-8'}>
-		{#if data.inApp}<a href="/app/database" class="text-sm text-muted hover:text-ink">{L.back}</a>{:else}<nav class="flex items-center justify-between"><a href="/" aria-label="Undercut"><Logo /></a><a href="/#top" class="text-sm text-muted hover:text-ink">{L.back}</a></nav>{/if}
+		{#if data.inApp}<a href="/app/breakdowns" onclick={(e) => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { e.preventDefault(); history.back(); } }} class="self-start text-sm text-muted hover:text-ink">← {({ en: 'Back', fr: 'Retour', es: 'Volver' } as const)[lang]}</a>{:else}<nav class="flex items-center justify-between"><a href="/" aria-label="Undercut"><Logo /></a><a href="/#top" class="text-sm text-muted hover:text-ink">{L.back}</a></nav>{/if}
 
 		{#if data.told}<p class="rounded-2xl bg-good-bg px-5 py-3.5 text-sm font-medium text-good">✓ {{ en: 'Your story is live on this case study. Share the link!', fr: 'Votre histoire est en ligne sur cette étude de cas. Partagez le lien !', es: 'Tu historia ya está publicada en este case study. ¡Comparte el enlace!' }[lang]}</p>{/if}
 
@@ -182,7 +194,7 @@
 				<p class="mt-3 flex flex-wrap items-center gap-2 text-xs">
 					{#if data.story}
 						<span class="rounded-full bg-good-bg px-3 py-1 font-medium text-good">✓ {L.toldBy(data.story.name)}</span>
-						{#if data.launch}<a href="#launch" class="rounded-full bg-ink px-3 py-1 font-medium text-white">🚀 ▲ {data.launch.votes}{data.launch.rank ? ` · #${data.launch.rank}` : ''}</a>{/if}
+						{#if data.launch?.member}<a href="#launch" class="rounded-full bg-ink px-3 py-1 font-medium text-white">🚀 ▲ {data.launch.votes}{data.launch.rank ? ` · #${data.launch.rank}` : ''}</a>{/if}
 					{:else}
 						<span class="text-muted">🔎 {R?.sources?.length ? L.researched(R.sources.length) : L.researchedNone}</span>
 						<a href="/app/story?slug={data.slug}" class="text-muted underline">{L.yours}</a>
@@ -194,10 +206,10 @@
 		<!-- the numbers -->
 		{#if bd}
 			<section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" use:reveal={{ delay: 80 }}>
-				<div class="flex flex-col rounded-[20px] bg-ink p-5 text-white">
+				<div class="flex min-w-0 flex-col overflow-hidden rounded-[20px] bg-ink p-5 text-white">
 					<p class="text-xs text-white/60">{L.revenue}</p>
 					{#if bd.revenue}
-						<p class="big mt-1 text-3xl">{figureOf(bd.revenue.lines[0])?.figure ?? bd.revenue.lines[0]}</p>
+						<p class="big mt-1 text-3xl">{figureOf(bd.revenue.lines[0], lang)?.figure ?? bd.revenue.lines[0]}</p>
 						{#if bd.revenue.lines[1]}<p class="mt-1 text-xs text-white/60">{bd.revenue.lines[1]}</p>{/if}
 						<a href={bd.revenue.url} target="_blank" rel="noopener" class="mt-auto pt-2 text-xs text-[#7cf29a] underline">✓ {L.verified}</a>
 					{:else if data.story?.revenue}
@@ -206,7 +218,7 @@
 					{:else if R?.revenue && fig}
 						<p class="big mt-1 text-3xl">{fig.figure}</p>
 						<p class="mt-1 line-clamp-2 text-xs text-white/60" title={R.revenue.text}>{R.revenue.text}</p>
-						<p class="mt-auto pt-2 text-xs text-white/60">{L.reported} {#each R.revenue.src as u}<a href={u} target="_blank" rel="noopener nofollow" class="mr-1 underline">{host(u)}</a>{/each}</p>
+						<p class="mt-auto pt-2 text-xs text-white/60">{L.reported}</p><p class="mt-1 flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-xs text-white/60">{#each R.revenue.src.slice(0, 2) as u}<a href={u} target="_blank" rel="noopener nofollow" class="max-w-full truncate underline">{host(u)}</a>{/each}{#if R.revenue.src.length > 2}<span>+{R.revenue.src.length - 2}</span>{/if}</p>
 					{:else if data.estimate}
 						{@const e = data.estimate}
 						<p class="big mt-1 text-3xl">{formatRange(e, lang)}</p>
@@ -214,11 +226,11 @@
 						<details class="mt-auto pt-2 text-xs text-white/60">
 							<summary class="cursor-pointer underline">{E.how}</summary>
 							<p class="mt-1.5 leading-relaxed">{E.basis(e.basis)}</p>
-							{#if R?.revenue}<p class="mt-1.5 leading-relaxed">{E.others}: {R.revenue.text} {#each R.revenue.src as u}<a href={u} target="_blank" rel="noopener nofollow" class="mr-1 underline">{host(u)}</a>{/each}</p>{/if}
+							{#if R?.revenue}<p class="mt-1.5 leading-relaxed">{E.others}: {R.revenue.text} {#each R.revenue.src.slice(0, 3) as u}<a href={u} target="_blank" rel="noopener nofollow" class="mr-1 break-all underline">{host(u)}</a>{/each}</p>{/if}
 						</details>
 					{:else if R?.revenue}
 						<p class="mt-1.5 line-clamp-3 text-[15px] leading-snug font-medium">{R.revenue.text}</p>
-						<p class="mt-auto pt-2 text-xs text-white/60">{L.reported} {#each R.revenue.src as u}<a href={u} target="_blank" rel="noopener nofollow" class="mr-1 underline">{host(u)}</a>{/each}</p>
+						<p class="mt-auto pt-2 text-xs text-white/60">{L.reported}</p><p class="mt-1 flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-xs text-white/60">{#each R.revenue.src.slice(0, 2) as u}<a href={u} target="_blank" rel="noopener nofollow" class="max-w-full truncate underline">{host(u)}</a>{/each}{#if R.revenue.src.length > 2}<span>+{R.revenue.src.length - 2}</span>{/if}</p>
 					{:else}
 						<p class="big mt-1 text-3xl">—</p>
 						<p class="mt-1 text-xs text-white/60">{bd.pricing.free && !bd.pricing.iap && !bd.pricing.price ? E.free : L.noRevenue}</p>
@@ -236,7 +248,7 @@
 
 		{#if R?.thesis || R?.why?.length}
 			<section id="why" class="flex scroll-mt-20 flex-col gap-5 rounded-[28px] bg-ink p-7 text-white sm:p-10" use:reveal>
-				<p class="flex items-center gap-2 text-xs">{#if data.episode}<span class="rounded-full bg-[#ffd76a] px-2.5 py-1 font-semibold text-black">{L.ep(data.episode)}</span>{/if}<span class="font-medium tracking-wide text-white/60 uppercase">{L.why}</span></p>
+				<p class="flex items-center gap-2 text-xs">{#if data.episode}<span class="rounded-full bg-[#ffd76a] px-2.5 py-1 font-semibold text-black">{L.ep(data.episode)}</span>{/if}<span class="font-medium text-white/60 ">{L.why}</span></p>
 				{#if R.thesis}<h2 class="max-w-3xl text-[28px] leading-[1.15] font-medium tracking-tight sm:text-[36px]">{R.thesis}</h2>{/if}
 				{#if R.why?.length}
 					<ol class="grid gap-3 md:grid-cols-3">
@@ -250,7 +262,7 @@
 
 		{#if data.story}
 			<section class="card flex flex-col gap-4 p-6 sm:p-8" use:reveal>
-				<p class="text-xs font-medium tracking-wide text-good uppercase">✓ {L.toldBy(data.story.name)}</p>
+				<p class="flex items-center gap-1.5 text-sm font-medium text-good"><Icon name="check" size={14} />{L.toldBy(data.story.name)}</p>
 				{#if data.story.written}
 					<h2 class="text-2xl font-medium tracking-tight">{data.story.written.headline}</h2>
 					{#each data.story.written.story as para}<p class="max-w-3xl text-[16px] leading-relaxed text-ink-2">{para}</p>{/each}
@@ -264,7 +276,7 @@
 			</section>
 		{/if}
 
-		{#if data.launch}<LaunchBox launch={data.launch} comments={data.comments} member={data.member} founder={data.founder} signedIn={data.signedIn} inApp={Boolean(data.inApp)} {lang} slug={data.slug} app={data.app.name} {form} />{/if}
+		{#if data.launch?.member}<LaunchBox launch={data.launch} comments={data.comments} member={data.member} founder={data.founder} signedIn={data.signedIn} inApp={Boolean(data.inApp)} {lang} slug={data.slug} app={data.app.name} {form} />{/if}
 
 		{#if !data.gate && !data.researched}
 			<p class="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-sm text-ink-2"><span class="size-2 animate-pulse rounded-full bg-[#1a56db]"></span>{L.researching}</p>
@@ -293,7 +305,7 @@
 				</div>
 			{:else}
 				<!-- how it makes money -->
-				<section id="money" class="card flex scroll-mt-20 flex-col gap-4 border-t-4 border-t-[#2fa463] p-6 sm:p-8" use:reveal>
+				<section id="money" class="card flex scroll-mt-20 flex-col gap-4 p-6 sm:p-8" use:reveal>
 					{@render head('money', L.money)}
 					{#if R?.money.length}
 						<ul class="flex flex-col gap-3">{#each R.money as f}<li class="text-[15px] leading-relaxed">{f.text}{@render chips(f.src)}</li>{/each}</ul>
@@ -312,7 +324,7 @@
 
 				<!-- how it grew -->
 				{#if R?.growth.length || R?.team}
-					<section id="growth" class="card flex scroll-mt-20 flex-col gap-4 border-t-4 border-t-[#1a56db] p-6 sm:p-8" use:reveal>
+					<section id="growth" class="card flex scroll-mt-20 flex-col gap-4 p-6 sm:p-8" use:reveal>
 						{@render head('growth', L.growth)}
 						<ol class="flex flex-col gap-3">{#each R.growth as f, i}<li class="flex gap-3 text-[15px] leading-relaxed"><span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-tile text-xs">{i + 1}</span><span>{f.text}{@render chips(f.src)}</span></li>{/each}</ol>
 						{#if R.team}<p class="border-t border-line pt-4 text-sm text-ink-2"><b class="font-medium text-ink">{L.team}:</b> {R.team.text}{@render chips(R.team.src)}</p>{/if}
@@ -321,7 +333,7 @@
 
 				<!-- marketing, exactly -->
 				{#if bd}
-					<section id="marketing" class="card flex scroll-mt-20 flex-col gap-4 border-t-4 border-t-[#6a43d6] p-6 sm:p-8" use:reveal>
+					<section id="marketing" class="card flex scroll-mt-20 flex-col gap-4 p-6 sm:p-8" use:reveal>
 						{@render head('marketing', L.marketing)}
 						{#if R?.channels.length}
 							<div class="grid gap-3 md:grid-cols-2">
@@ -337,13 +349,18 @@
 							<span class="text-xs text-muted">{L.detected}:</span>
 							{#each bd.marketing as m}<a href={m.url} target="_blank" rel="noopener nofollow" class="rounded-full border border-line px-3 py-1 hover:border-black/30">{m.channel} ↗</a>{:else}<span class="text-muted">{L.noMarketing}</span>{/each}
 						</div>
+						<!-- the ads it runs now: Meta's Ad Library, searched by the app's name -->
+						<a href={adsUrl} target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 self-start rounded-2xl bg-[#efe9fd] px-4 py-3 text-sm hover:bg-[#e6ddfc]">
+							<span class="text-[#6a43d6]"><Icon name="megaphone" size={16} /></span>
+							<span class="flex flex-col"><span class="font-medium text-[#4b2fa8]">{ADS.label} ↗</span><span class="text-xs text-ink-2">{ADS.text}</span></span>
+						</a>
 					</section>
 				{/if}
 
 				<!-- brand identity -->
 				{#if bd?.brand}
 					{@const b = bd.brand}
-					<section id="brand" class="card grid scroll-mt-20 gap-6 border-t-4 border-t-[#c2185b] p-6 sm:p-8 md:grid-cols-[1.2fr_1fr]" use:reveal>
+					<section id="brand" class="card grid scroll-mt-20 gap-6 p-6 sm:p-8 md:grid-cols-[1.2fr_1fr]" use:reveal>
 						<div class="flex flex-col gap-4">
 							{@render head('brand', L.brand)}
 							{#if b.headline}<div><p class="text-xs text-muted">{L.headline}</p><p class="mt-1 text-2xl leading-snug font-medium tracking-tight" style={b.fonts[0] ? `font-family:'${b.fonts[0]}',inherit` : ''}>“{b.headline}”</p></div>{/if}
@@ -359,7 +376,7 @@
 
 				<!-- product: screens + stack -->
 				{#if bd}
-					<section id="product" class="card flex scroll-mt-20 flex-col gap-5 border-t-4 border-t-[#e08a1e] p-6 sm:p-8" use:reveal>
+					<section id="product" class="card flex scroll-mt-20 flex-col gap-5 p-6 sm:p-8" use:reveal>
 						{@render head('product', L.product)}
 						{#if bd.screens.length}<div class="-mx-6 flex gap-3 overflow-x-auto px-6 pb-2 sm:-mx-8 sm:px-8">{#each bd.screens as s}<img src={s} alt="" class="h-[420px] w-auto shrink-0 rounded-2xl border border-line" loading="lazy" />{/each}</div>{/if}
 						<div class="border-t border-line pt-4">
@@ -371,9 +388,33 @@
 					</section>
 				{/if}
 
+				<!-- the walkthrough (breakdowns): the app screen by screen, like the App Breakdown show -->
+				{#if data.walkthrough?.moments.length}
+					{@const W = data.walkthrough}
+					<section id="walk" class="card flex scroll-mt-20 flex-col gap-6 p-6 sm:p-8" use:reveal>
+						{@render head('walk', WK.title, WK.sub)}
+						{#if W.intro}<p class="max-w-3xl text-[17px] leading-relaxed">{W.intro}</p>{/if}
+						<ol class="flex flex-col gap-4">
+							{#each W.moments as m, k}
+								<li class="grid gap-4 rounded-2xl bg-[#fafaf8] p-4 sm:grid-cols-[160px_1fr] sm:p-5">
+									<img src={W.screens[m.i]} alt="" class="h-[300px] w-auto justify-self-center rounded-2xl border border-line sm:h-[280px]" loading="lazy" />
+									<div class="flex flex-col gap-2.5 sm:py-2">
+										<p class="flex items-center gap-2 text-xs font-semibold text-muted"><span class="grid size-6 place-items-center rounded-full bg-white text-ink">{k + 1}</span><span class="rounded-full px-2.5 py-0.5 {m.verdict === 'copy' ? 'bg-good-bg text-good' : 'bg-bad-bg text-bad'}">{m.verdict === 'copy' ? WK.copy : WK.avoid}</span></p>
+										<h3 class="text-xl leading-snug font-semibold tracking-tight">{m.title}</h3>
+										<p class="max-w-2xl text-[15px] leading-relaxed text-ink-2">{m.text}</p>
+									</div>
+								</li>
+							{/each}
+						</ol>
+						<p class="text-xs text-muted">{WK.note}</p>
+					</section>
+				{:else if data.walking}
+					<p class="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-sm text-ink-2"><span class="size-2 animate-pulse rounded-full bg-[#14a38b]"></span>{WK.making}</p>
+				{/if}
+
 				<!-- users: what they love and what they hate, each with its real reviews (the first one open) -->
 				{#if data.loves.length || data.asks.length}
-					<section id="users" class="card flex scroll-mt-20 flex-col gap-5 border-t-4 border-t-[#c43d3d] p-6 sm:p-8" use:reveal>
+					<section id="users" class="card flex scroll-mt-20 flex-col gap-5 p-6 sm:p-8" use:reveal>
 						{@render head('users', L.usersT)}
 						<div class="grid gap-6 md:grid-cols-2">
 							<div class="flex flex-col gap-2">
@@ -403,7 +444,7 @@
 
 				<!-- the 4 apps side by side -->
 				{#if data.money}
-					<section id="market" class="card scroll-mt-20 overflow-x-auto border-t-4 border-t-[#3f51b5] p-6 sm:p-8" use:reveal>
+					<section id="market" class="card scroll-mt-20 overflow-x-auto p-6 sm:p-8" use:reveal>
 						<div class="mb-5">{@render head('market', L.market)}</div>
 						<table class="w-full min-w-[640px] text-sm">
 							<thead>
@@ -420,7 +461,7 @@
 								<tr><td class="text-muted">{L.rows.installs}</td>{#each data.money.apps as x}<td>{x.installs ?? (x.ratings ? `${big(x.ratings)} ★` : L.soon)}</td>{/each}</tr>
 								<tr><td class="text-muted">{L.rows.rating}</td>{#each data.money.apps as x}<td>{x.rating ? `${x.rating.toFixed(1)}★` : '—'}</td>{/each}</tr>
 								<tr><td class="text-muted">{L.rows.charges}</td>{#each data.money.apps as x}<td>{x.charges === 'paid' ? `${L.paid} · ${x.price}` : x.charges === 'iap' ? `${L.iap}${x.iap ? ` · ${x.iap}` : ''}` : x.charges === 'free' ? L.free : L.soon}</td>{/each}</tr>
-								{#if data.money.apps.some((x) => x.revenue || x.estimate)}<tr><td class="text-muted">{L.revenue}</td>{#each data.money.apps as x}<td>{#if x.revenue}<b class="font-semibold">{figureOf(x.revenue)?.figure ?? x.revenue}</b> <span class="text-[11px] text-good">✓</span>{:else if x.estimate}<b class="font-semibold">{formatRange(x.estimate, lang)}</b> <span class="block text-[11px] text-muted">{E.label}</span>{:else}—{/if}</td>{/each}</tr>{/if}
+								{#if data.money.apps.some((x) => x.revenue || x.estimate)}<tr><td class="text-muted">{L.revenue}</td>{#each data.money.apps as x}<td>{#if x.revenue}<b class="font-semibold">{figureOf(x.revenue, lang)?.figure ?? x.revenue}</b> <span class="text-[11px] text-good">✓</span>{:else if x.estimate}<b class="font-semibold">{formatRange(x.estimate, lang)}</b> <span class="block text-[11px] text-muted">{E.label}</span>{:else}—{/if}</td>{/each}</tr>{/if}
 								{#if data.money.apps.some((x) => x.grossing)}<tr><td class="text-muted">{L.rows.grossing}</td>{#each data.money.apps as x}<td>{x.grossing ? `#${x.grossing.rank} · ${x.grossing.genre}` : '—'}</td>{/each}</tr>{/if}
 								{#if data.money.apps.some((x) => x.channels.length)}<tr><td class="text-muted">{L.rows.channels}</td>{#each data.money.apps as x}<td class="text-xs">{x.channels.length ? x.channels.join(', ') : '—'}</td>{/each}</tr>{/if}
 								<tr><td class="text-muted">{L.rows.ask}</td>{#each data.topAsk as x}<td class="text-xs">{x ? `${x.label} (${x.n})` : '—'}</td>{/each}</tr>
@@ -431,7 +472,7 @@
 
 				<!-- the gap: always written out (the shared complaint, or the opening when there is none) -->
 				<section id="gap" class="flex scroll-mt-20 flex-col gap-5 rounded-[28px] bg-ink p-7 text-white sm:p-10" use:reveal>
-					<p class="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#ffd76a] uppercase"><span class="grid size-6 place-items-center rounded-lg bg-[#ffd76a] text-[13px] text-black">◎</span>{data.gapIdea ? L.gapKind[data.gapIdea.kind] : L.gap}</p>
+					<p class="flex items-center gap-3 text-[15px] font-medium text-[#ffd76a]"><span class="grid size-9 place-items-center rounded-xl bg-[#ffd76a] text-black"><Icon name="search" size={17} /></span>{data.gapIdea ? L.gapKind[data.gapIdea.kind] : L.gap}</p>
 					{#if data.gapIdea}
 						{@const G = data.gapIdea}
 						<h2 class="max-w-3xl text-[28px] leading-[1.15] font-medium tracking-tight sm:text-[36px]">{G.title}</h2>
@@ -465,7 +506,7 @@
 				</section>
 
 				<!-- apply it to your app (general: what any founder can copy) -->
-				<section id="apply" class="card flex scroll-mt-20 flex-col gap-5 border-t-4 border-t-[#e0b100] p-6 sm:p-8" use:reveal>
+				<section id="apply" class="card flex scroll-mt-20 flex-col gap-5 p-6 sm:p-8" use:reveal>
 					{@render head('apply', L.apply, L.applySub)}
 					{#if R?.playbook?.length}
 						<ol class="flex flex-col gap-3">{#each R.playbook as step, i}<li class="flex gap-3 text-[15px] leading-relaxed"><span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-[#ffd76a] text-xs font-semibold text-black">{i + 1}</span><span>{step}</span></li>{/each}</ol>

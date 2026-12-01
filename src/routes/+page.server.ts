@@ -1,4 +1,4 @@
-import { listProducts, lockRows, dbProblem } from '#lib/server/public.ts';
+import { librarySlugs, listProducts, lockRows, dbProblem } from '#lib/server/public.ts';
 import { seedState } from '#lib/server/seed.ts';
 import { getAccount } from '#lib/server/store.ts';
 import { fullAccess, isOwnerAdmin } from '#lib/server/access.ts';
@@ -12,7 +12,8 @@ import { topOfWeek } from '#lib/server/launches.ts';
 export const load = async ({ locals, url, cookies, request }) => {
 	const lang = pickLang(url, cookies.get('lang'), request.headers.get('accept-language'));
 	if (url.searchParams.get('lang')) cookies.set('lang', lang, { path: '/', maxAge: 365 * 864e2, httpOnly: false, sameSite: 'lax' });
-	const all = await listProducts().catch(() => []);
+	const lib = await librarySlugs().catch(() => new Set<string>());
+	const all = (await listProducts().catch(() => [])).filter((r) => lib.has(r.slug));
 	const full = fullAccess(locals);
 	// real activity only: products analysed in the last 24 h (hidden when there are none)
 	const recent = all
@@ -26,7 +27,7 @@ export const load = async ({ locals, url, cookies, request }) => {
 	return {
 		lang,
 		launches,
-		board: b ? { total: b.total, hasMoves: b.hasMoves, loved: b.loved.slice(0, 20), complained: b.complained.slice(0, 20) } : null,
+		board: b ? { total: all.length, hasMoves: b.hasMoves, loved: b.loved.slice(0, 20), complained: b.complained.slice(0, 20) } : null,
 		recent,
 		seats,
 		waitlist,

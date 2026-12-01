@@ -2,12 +2,12 @@
 import type { Lang } from './site-i18n.ts';
 
 const en = {
-	meta: { title: 'Undercut · Why the apps that work, work', desc: 'A new app breakdown every 3 days (how it makes money, what it does on social media), an idea a day from real bad reviews, and a marketing plan for your app.' },
+	meta: { title: 'Undercut · Why the apps that work, work', desc: 'A new app breakdown every 3 days (how it makes money, what it does on social media), an idea a day from bad reviews, and a marketing plan for your app.' },
 	hero: {
 		pill: 'Free case study for your app',
-		h1a: 'Why the apps that work, work.',
-		h1b: 'And the gap their bad reviews leave.',
-		sub: 'Every 3 days, the breakdown of one app: how it makes money and what it does on social media. Every day, an idea taken from real bad reviews.',
+		h1a: 'Learn from the apps that already make money.',
+		h1b: 'And build yours.',
+		sub: 'Every 3 days, one small app taken apart: what it earns, how it gets its users and what its users hate. Every day, an idea to build.',
 		add: 'See today’s idea',
 		launch: 'Launch your app, free',
 		see: 'See the case studies',
@@ -25,7 +25,7 @@ const en = {
 	how: {
 		title: 'How it works',
 		steps: [
-			['Real complaints, one place', 'Thousands of reviews from people who already pay for an app, on the App Store, Google Play, Hacker News and GitHub.'],
+			['Complaints, in one place', 'Thousands of reviews from people who already pay for an app, on the App Store, Google Play, Hacker News and GitHub.'],
 			['What nobody solves', 'Undercut finds what users ask for in several apps of the same market at once: the gaps nobody fills yet.'],
 			['An idea, with its proof', 'Each gap becomes a product idea: the problem, who pays, what to build first, and the reviews that prove it.']
 		]
@@ -37,17 +37,20 @@ const en = {
 		cta: 'Add your product free'
 	},
 	pricing: {
-		title: 'One plan',
-		text: 'Undercut opens in rounds of 60 people. Join the list: when the doors open, the next people in line get their place.',
-		perks: ['A new app breakdown every 3 days: why it works, how it makes money, what it does on social media', 'The idea of the day from real bad reviews, and any niche you want to explore', 'A marketing plan for your own app, from what works for similar apps', 'Launch your app on Undercut and get its case study', 'Cancel any time'],
+		title: 'Free to launch. €49 to learn.',
+		text: 'Launching your app is free, for everyone. The full Undercut opens in rounds of 60 people: while the doors are open, you get in as soon as you confirm your email; when they are closed, you keep your place for the next round.',
+		free: { name: 'Free', for: 'For founders who want their app to be seen', perks: ['Launch your app on Undercut', 'Its case study on Google, with your story and a link to your app', 'In the case-study library, “told by the founder”'], cta: 'Launch my app for free' },
+		paidName: 'Member',
+		paidFor: 'For builders who want to know what to build and how to sell it',
+		perks: ['A new app breakdown every 3 days: why it works, how it makes money, what it does on social media', 'The idea of the day from bad reviews, and any niche you want to explore', 'A marketing plan for your own app, from what works for similar apps', 'Your launch in the weekly ranking, with votes, feedback from builders and the launch kit', 'Vote and give feedback on the other launches', 'Cancel any time'],
 		cta: 'Join the list'
 	},
 	faq: {
 		title: 'Questions',
 		items: [
 			['What is a breakdown?', 'One app taken apart, like the App Breakdown show but in writing and with sources: why it works, how it makes money, how it grew, what it does exactly on social media, its brand, and what its users hate in their bad reviews. A new one every 3 days. Then, in “Your app”, Undercut adapts it to your own app.'],
-			['Where does the information come from?', 'From public sources (founder interviews, articles, the app’s blog and pricing page), the App Store, Google Play and real reviews. Every fact shows its source. Nothing is invented: when there is no public revenue, we say so.'],
-			['Where do the ideas come from?', 'From real 1-2 star reviews of apps people already pay for: what users ask for in several apps of the same market, and nobody fixes.'],
+			['Where does the information come from?', 'From public sources (founder interviews, articles, the app’s blog and pricing page), the App Store, Google Play and reviews. Every fact shows its source. Nothing is invented: when there is no public revenue, we say so.'],
+			['Where do the ideas come from?', 'From 1-2 star reviews of apps people already pay for: what users ask for in several apps of the same market, and nobody fixes.'],
 			['How does access work?', 'Undercut opens in rounds of 60 people at €49/month. Join the list; when the doors open, the next people in line get their access by email. Invite friends with your link to move up.']
 		]
 	},
@@ -108,12 +111,12 @@ const en = {
 export type PublicDict = typeof en;
 
 const fr: PublicDict = {
-	meta: { title: 'Undercut · Pourquoi les apps qui marchent, marchent', desc: 'Un nouveau breakdown d’app tous les 3 jours (comment elle gagne de l’argent, ce qu’elle fait sur les réseaux), une idée par jour tirée de vrais avis négatifs, et un plan marketing pour votre app.' },
+	meta: { title: 'Undercut · Pourquoi les apps qui marchent, marchent', desc: 'Un nouveau breakdown d’app tous les 3 jours (comment elle gagne de l’argent, ce qu’elle fait sur les réseaux), une idée par jour tirée des avis négatifs, et un plan marketing pour votre app.' },
 	hero: {
 		pill: 'Une étude de cas gratuite pour votre app',
-		h1a: 'Pourquoi les apps qui marchent, marchent.',
-		h1b: 'Et le trou que laissent leurs avis négatifs.',
-		sub: 'Tous les 3 jours, le breakdown d’une app : comment elle gagne de l’argent, et ce qu’elle fait sur les réseaux. Chaque jour, une idée tirée de vrais avis négatifs.',
+		h1a: 'Apprenez des apps qui gagnent déjà de l’argent.',
+		h1b: 'Et construisez la vôtre.',
+		sub: 'Tous les 3 jours, une petite app décortiquée : ce qu’elle gagne, comment elle trouve ses utilisateurs et ce qu’ils détestent. Chaque jour, une idée à construire.',
 		add: 'Voir l’idée du jour',
 		launch: 'Lancer votre app, gratuit',
 		see: 'Voir les études de cas',
@@ -131,19 +134,19 @@ const fr: PublicDict = {
 	how: {
 		title: 'Comment ça marche',
 		steps: [
-			['De vraies plaintes, au même endroit', 'Des milliers d’avis de gens qui paient déjà une app, sur l’App Store, Google Play, Hacker News et GitHub.'],
+			['Les plaintes, au même endroit', 'Des milliers d’avis de gens qui paient déjà une app, sur l’App Store, Google Play, Hacker News et GitHub.'],
 			['Ce que personne ne résout', 'Undercut trouve ce que les utilisateurs demandent dans plusieurs apps d’un même marché : les trous que personne ne comble.'],
 			['Une idée, avec sa preuve', 'Chaque trou devient une idée de produit : le problème, qui paie, quoi construire d’abord, et les avis qui le prouvent.']
 		]
 	},
 	founders: { title: 'Mettez votre produit sur Undercut', text: 'Gratuit. Si vos utilisateurs sont satisfaits, montrez-le : un chiffre vérifié impossible à truquer, et un badge pour votre site avec un lien.', badge: 'Votre badge · exemple', cta: 'Ajouter votre produit' },
-	pricing: { title: 'Une seule offre', text: 'Undercut ouvre par vagues de 60 personnes. Rejoignez la liste : à l’ouverture des portes, les suivants dans la file obtiennent leur place.', perks: ['Un nouveau breakdown d’app tous les 3 jours : pourquoi elle marche, comment elle gagne de l’argent, ce qu’elle fait sur les réseaux', 'L’idée du jour tirée de vrais avis négatifs, et toutes les niches que vous voulez explorer', 'Un plan marketing pour votre app, basé sur ce qui marche pour les apps similaires', 'Lancez votre app sur Undercut et obtenez son étude de cas', 'Résiliable à tout moment'], cta: 'Rejoindre la liste' },
+	pricing: { title: 'Gratuit pour lancer. 49 € pour apprendre.', text: 'Lancer votre app est gratuit, pour tout le monde. L’Undercut complet ouvre par vagues de 60 personnes : tant que les portes sont ouvertes, vous entrez dès que vous confirmez votre email ; quand elles sont fermées, vous gardez votre place pour la prochaine vague.', free: { name: 'Gratuit', for: 'Pour les fondateurs qui veulent faire voir leur app', perks: ['Lancez votre app sur Undercut', 'Son étude de cas sur Google, avec votre histoire et un lien vers votre app', 'Dans la bibliothèque d’études de cas, « raconté par le fondateur »'], cta: 'Lancer mon app gratuitement' }, paidName: 'Membre', paidFor: 'Pour les builders qui veulent savoir quoi construire et comment le vendre', perks: ['Un nouveau breakdown d’app tous les 3 jours : pourquoi elle marche, comment elle gagne de l’argent, ce qu’elle fait sur les réseaux', 'L’idée du jour tirée des avis négatifs, et toutes les niches que vous voulez explorer', 'Un plan marketing pour votre app, basé sur ce qui marche pour les apps similaires', 'Votre lancement dans le classement de la semaine, avec votes, retours de builders et le kit de lancement', 'Votez et donnez votre avis sur les autres lancements', 'Résiliable à tout moment'], cta: 'Rejoindre la liste' },
 	faq: {
 		title: 'Questions',
 		items: [
 			['C’est quoi un breakdown ?', 'Une app décortiquée, comme l’émission App Breakdown mais à l’écrit et avec les sources : pourquoi elle marche, comment elle gagne de l’argent, comment elle a grandi, ce qu’elle fait exactement sur les réseaux, sa marque, et ce que ses utilisateurs détestent dans leurs avis négatifs. Un nouveau tous les 3 jours. Ensuite, dans « Votre app », Undercut l’adapte à votre app.'],
-			['D’où viennent les informations ?', 'De sources publiques (interviews de fondateurs, articles, le blog et la page de prix de l’app), de l’App Store, de Google Play et de vrais avis. Chaque fait affiche sa source. Rien n’est inventé : quand il n’y a pas de revenu public, on le dit.'],
-			['D’où viennent les idées ?', 'De vrais avis à 1-2 étoiles d’apps que les gens paient déjà : ce que les utilisateurs demandent dans plusieurs apps d’un même marché, sans que personne ne le règle.'],
+			['D’où viennent les informations ?', 'De sources publiques (interviews de fondateurs, articles, le blog et la page de prix de l’app), de l’App Store, de Google Play et des avis. Chaque fait affiche sa source. Rien n’est inventé : quand il n’y a pas de revenu public, on le dit.'],
+			['D’où viennent les idées ?', 'De des avis à 1-2 étoiles d’apps que les gens paient déjà : ce que les utilisateurs demandent dans plusieurs apps d’un même marché, sans que personne ne le règle.'],
 			['Comment marche l’accès ?', 'Undercut ouvre par vagues de 60 personnes à 49 €/mois. Rejoignez la liste ; à l’ouverture, les suivants dans la file reçoivent leur accès par email. Invitez des amis avec votre lien pour monter.']
 		]
 	},
@@ -178,12 +181,12 @@ const fr: PublicDict = {
 };
 
 const es: PublicDict = {
-	meta: { title: 'Undercut · Por qué funcionan las apps que funcionan', desc: 'Un breakdown de una app nueva cada 3 días (cómo gana dinero, qué hace en redes), una idea al día sacada de malas reseñas reales y un plan de marketing para tu app.' },
+	meta: { title: 'Undercut · Por qué funcionan las apps que funcionan', desc: 'Un breakdown de una app nueva cada 3 días (cómo gana dinero, qué hace en redes), una idea al día sacada de malas reseñas y un plan de marketing para tu app.' },
 	hero: {
 		pill: 'Case study gratis para tu app',
-		h1a: 'Por qué funcionan las apps que funcionan.',
-		h1b: 'Y el hueco que dejan sus malas reseñas.',
-		sub: 'Cada 3 días, el breakdown de una app: cómo gana dinero y qué hace en redes. Cada día, una idea sacada de malas reseñas reales.',
+		h1a: 'Aprende de las apps que ya ganan dinero.',
+		h1b: 'Y construye la tuya.',
+		sub: 'Cada 3 días, una app pequeña desmontada: cuánto gana, cómo consigue usuarios y qué odian sus usuarios. Cada día, una idea para construir.',
 		add: 'Ver la idea de hoy',
 		launch: 'Lanza tu app gratis',
 		see: 'Ver los case studies',
@@ -201,19 +204,19 @@ const es: PublicDict = {
 	how: {
 		title: 'Cómo funciona',
 		steps: [
-			['Quejas reales, en un solo sitio', 'Miles de reseñas de gente que ya paga por una app, en el App Store, Google Play, Hacker News y GitHub.'],
+			['Las quejas, en un solo sitio', 'Miles de reseñas de gente que ya paga por una app, en el App Store, Google Play, Hacker News y GitHub.'],
 			['Lo que nadie resuelve', 'Undercut encuentra lo que piden los usuarios en varias apps del mismo mercado a la vez: los huecos que nadie llena todavía.'],
 			['Una idea, con su prueba', 'Cada hueco se convierte en una idea de producto: el problema, quién paga, qué construir primero y las reseñas que lo demuestran.']
 		]
 	},
 	founders: { title: 'Pon tu producto en Undercut', text: 'Gratis. Si tus usuarios están contentos, demuéstralo: una cifra verificada que nadie puede inventar, y una insignia para tu web con enlace.', badge: 'Tu insignia · ejemplo', cta: 'Añade tu producto gratis' },
-	pricing: { title: 'Un solo plan', text: 'Undercut abre por tandas de 60 personas. Únete a la lista: cuando abramos las puertas, las siguientes personas de la lista consiguen su plaza.', perks: ['Un breakdown de una app nueva cada 3 días: por qué funciona, cómo gana dinero y qué hace en redes', 'La idea del día sacada de malas reseñas reales y cualquier nicho que quieras explorar', 'Un plan de marketing para tu app, basado en lo que funciona a las apps parecidas', 'Lanza tu app en Undercut y consigue su case study', 'Cancela cuando quieras'], cta: 'Unirme a la lista' },
+	pricing: { title: 'Gratis para lanzar. 49 € para aprender.', text: 'Lanzar tu app es gratis, para todo el mundo. El Undercut completo abre por tandas de 60 personas: mientras las puertas están abiertas, entras en cuanto confirmas tu email; cuando están cerradas, guardas tu sitio para la próxima tanda.', free: { name: 'Gratis', for: 'Para founders que quieren que su app se vea', perks: ['Lanza tu app en Undercut', 'Su case study en Google, con tu historia y un enlace a tu app', 'En la biblioteca de case studies, “contado por el founder”'], cta: 'Lanzar mi app gratis' }, paidName: 'Miembro', paidFor: 'Para builders que quieren saber qué construir y cómo venderlo', perks: ['Un breakdown de una app nueva cada 3 días: por qué funciona, cómo gana dinero y qué hace en redes', 'La idea del día sacada de malas reseñas y cualquier nicho que quieras explorar', 'Un plan de marketing para tu app, basado en lo que funciona a las apps parecidas', 'Tu lanzamiento en el ranking de la semana, con votos, feedback de builders y el kit de lanzamiento', 'Vota y da feedback a los otros lanzamientos', 'Cancela cuando quieras'], cta: 'Unirme a la lista' },
 	faq: {
 		title: 'Preguntas',
 		items: [
 			['¿Qué es un breakdown?', 'Una app desmontada, como el programa App Breakdown pero por escrito y con fuentes: por qué funciona, cómo gana dinero, cómo creció, qué hace exactamente en redes, su marca, y lo que odian sus usuarios en sus malas reseñas. Uno nuevo cada 3 días. Después, en «Tu app», Undercut lo adapta a tu propia app.'],
-			['¿De dónde sale la información?', 'De fuentes públicas (entrevistas a founders, artículos, el blog y la página de precios de la app), del App Store, Google Play y reseñas reales. Cada dato lleva su fuente. No inventamos nada: si no hay ingresos públicos, lo decimos.'],
-			['¿De dónde salen las ideas?', 'De reseñas reales de 1-2 estrellas de apps por las que la gente ya paga: lo que piden los usuarios en varias apps del mismo mercado y nadie arregla.'],
+			['¿De dónde sale la información?', 'De fuentes públicas (entrevistas a founders, artículos, el blog y la página de precios de la app), del App Store, Google Play y reseñas. Cada dato lleva su fuente. No inventamos nada: si no hay ingresos públicos, lo decimos.'],
+			['¿De dónde salen las ideas?', 'De reseñas de 1-2 estrellas de apps por las que la gente ya paga: lo que piden los usuarios en varias apps del mismo mercado y nadie arregla.'],
 			['¿Cómo funciona el acceso?', 'Undercut abre por tandas de 60 personas a 49 €/mes. Únete a la lista; cuando abramos las puertas, las siguientes personas de la lista reciben su acceso por email. Invita a amigos con tu enlace para subir.']
 		]
 	},

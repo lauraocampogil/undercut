@@ -1,5 +1,5 @@
 import { error, redirect } from '@sveltejs/kit';
-import { breakdownOf, getProduct, listProducts, lockRows, productSlug, researchOf, isResearching, saveDbProduct, gapIdeaOf } from '#lib/server/public.ts';
+import { walkthroughOf, isWalking, breakdownOf, getProduct, listProducts, lockRows, productSlug, researchOf, isResearching, saveDbProduct, gapIdeaOf } from '#lib/server/public.ts';
 import { translateReviews } from '#lib/server/translate.ts';
 import { count } from '#lib/server/reviewdb.ts';
 import { happyOf, board } from '#lib/server/ranking.ts';
@@ -122,6 +122,10 @@ export const load = async ({ params, locals, url, cookies, request }) => {
 	const rl = rs?.l ? (rs.l[lang as 'en' | 'fr' | 'es'] ?? rs.l.en) : null;
 	const money = gate ? null : await within(moneyOf(apps.map((x) => x.app)), 900, null);
 	lap('money');
+	// a breakdown gets its walkthrough (the app screen by screen, from its store screenshots), made once in the background
+	const episode = await episodeOf(p.slug).catch(() => null);
+	const walk = p.walkthrough ?? null;
+	if (episode && !walk && !gate && p.breakdown?.screens?.length) void walkthroughOf(p.slug).catch((e) => console.warn('[walkthrough]', (e as Error).message));
 	const launchInfo = await launchOf(p.slug, locals.user ? wsOf(locals) : null).catch(() => null);
 	const comments = launchInfo ? await commentsOf(p.slug) : [];
 	const st = p.story;
@@ -133,13 +137,15 @@ export const load = async ({ params, locals, url, cookies, request }) => {
 		estimate: bd && !bd.revenue ? estimate({ installs: bd.traction.installs, ratings: bd.traction.ratings ?? (a.main.app.count || null), price: bd.pricing.price ?? a.main.app.price, iap: bd.pricing.iap, grossing: bd.traction.grossing, released: bd.traction.released }) : null,
 		told: url.searchParams.has('told') && Boolean(p.story),
 		money,
-		episode: await episodeOf(p.slug).catch(() => null),
+		episode,
+		walkthrough: gate || !walk ? null : { screens: walk.screens, ...(walk.l[lang as 'en' | 'fr' | 'es'] ?? walk.l.en) },
+		walking: !gate && !walk && Boolean(episode) && isWalking(p.slug),
 		research: gate ? (rl ? { summary: rl.summary } : null) : rl ? { ...rl, founded: rs!.founded, sources: rs!.sources, at: rs!.at } : null,
 		researching: !rs && isResearching(p.slug),
 		researched: Boolean(rs),
 		gapIdea: gate || !gi || !gl ? null : { kind: gi.kind, ...gl, raw: gi.l.en.title },
 		quotes,
-		pending: !gate && (!quotesReady || !money),
+		pending: !gate && (!quotesReady || !money || (Boolean(episode) && !walk && isWalking(p.slug))),
 		topAsk: topAsk.map((x) => (x ? { label: t(x.label), n: x.n } : null)),
 		launch: launchInfo,
 		comments: comments.map((c) => ({ id: c.id, at: c.at, name: c.name, text: c.text, reply: c.reply ?? null, mine: Boolean(locals.user && c.by === wsOf(locals)) })),

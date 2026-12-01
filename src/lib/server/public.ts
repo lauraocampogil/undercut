@@ -10,7 +10,7 @@ import { count, fixScore, slugify, type Analysis } from './reviewdb.ts';
 import type { StoreApp, DbStats, DbRow, ProductData, Idea, Verified } from '#lib/review-types.ts';
 export type { DbStats, DbRow };
 
-export type DbProduct = { slug: string; owner: string | null; score: number | null; updatedAt: string; stats: DbStats; analysis: Analysis; ideas?: Idea[]; ideasAt?: string; verified?: Verified; breakdown?: import('./breakdown.ts').Breakdown; story?: FounderStory; research?: import('./research.ts').Research; gapIdea?: import('./gap-idea.ts').GapIdea };
+export type DbProduct = { slug: string; owner: string | null; score: number | null; updatedAt: string; stats: DbStats; analysis: Analysis; ideas?: Idea[]; ideasAt?: string; verified?: Verified; breakdown?: import('./breakdown.ts').Breakdown; story?: FounderStory; research?: import('./research.ts').Research; gapIdea?: import('./gap-idea.ts').GapIdea; walkthrough?: import('./walkthrough.ts').Walkthrough };
 /** What the founder told us (only after proving they run the product). Shown as "told by the founder". */
 export type FounderStory = { at: string; ws: string; name: string; link: string; revenue: string; started: string; firstUsers: string; growth: string; stack: string; advice: string; written: Record<'en' | 'fr' | 'es', { headline: string; story: string[] }> | null };
 
@@ -28,7 +28,7 @@ const saveLocal = (rows: DbProduct[]) => {
 };
 
 // kept on globalThis so a code reload (dev) or a burst of requests never re-reads the whole table
-const G = globalThis as unknown as { __ucList?: { at: number; rows: DbRow[] } | null; __ucListJob?: Promise<DbRow[]> | null; __ucMeta?: Map<string, { at: number; v: unknown }> };
+const G = globalThis as unknown as { __ucFilling?: Promise<void> | null; __ucList?: { at: number; rows: DbRow[] } | null; __ucListJob?: Promise<DbRow[]> | null; __ucMeta?: Map<string, { at: number; v: unknown }> };
 const stale = () => { if (G.__ucList) G.__ucList.at = 0; };
 
 export const productSlug = (app: StoreApp) => slugify(app.name) || slugify(app.id);
@@ -109,7 +109,7 @@ export async function indexAnalysis(a: Analysis) {
 		// a claimed product keeps its owner's version (fix statuses) — only the owner updates it
 		if (old?.owner) continue;
 		const fresh = i === 0 && a.ideas?.length ? { ideas: a.ideas, ideasAt: a.ideasAt } : { ideas: old?.ideas, ideasAt: old?.ideasAt };
-		await put({ slug, owner: null, score: null, updatedAt: new Date().toISOString(), stats: stats(view), analysis: view, ...fresh, verified: old?.verified, breakdown: old?.breakdown, story: old?.story, research: old?.research, gapIdea: old?.gapIdea }); // a verified product stays verified when it is refreshed
+		await put({ slug, owner: null, score: null, updatedAt: new Date().toISOString(), stats: stats(view), analysis: view, ...fresh, verified: old?.verified, breakdown: old?.breakdown, story: old?.story, research: old?.research, gapIdea: old?.gapIdea, walkthrough: old?.walkthrough }); // a verified product stays verified when it is refreshed
 	}
 }
 
@@ -147,6 +147,26 @@ export function researchOf(slug: string, force = false) {
 	return job;
 }
 export const isResearching = (slug: string) => researching.has(slug);
+
+/** The walkthrough of a breakdown (the app screen by screen, from its store screenshots): one AI call, kept 30 days. */
+const walking = new Map<string, Promise<unknown>>();
+export function walkthroughOf(slug: string, force = false) {
+	if (walking.has(slug)) return walking.get(slug)!;
+	const job = (async () => {
+		const p = await getProduct(slug);
+		if (!p?.breakdown?.screens?.length) return null;
+		const { makeWalkthrough, WALK_VERSION } = await import('./walkthrough.ts');
+		if (!force && p.walkthrough && p.walkthrough.v >= WALK_VERSION && Date.now() - Date.parse(p.walkthrough.at) < 30 * 864e5) return p.walkthrough;
+		const a = p.analysis.main.app;
+		const w = await makeWalkthrough({ name: a.name, genre: a.genre }, p.breakdown.screens);
+		const now = await getProduct(slug);
+		if (now && w) await put({ ...now, walkthrough: w });
+		return w;
+	})().finally(() => walking.delete(slug));
+	walking.set(slug, job);
+	return job;
+}
+export const isWalking = (slug: string) => walking.has(slug);
 
 /** The gap of the product's market, always written out (one cheap AI call, kept 30 days). */
 const gapping = new Map<string, Promise<unknown>>();
@@ -326,6 +346,54 @@ async function loadList(): Promise<DbRow[]> {
 		console.warn('[undercut] database', dbProblem);
 		return G.__ucList?.rows ?? [];
 	}
+}
+
+/** How many small apps are researched (for filling the library). */
+async function librarySeedCount() {
+	if (!dbOn()) return 15;
+	const r = await db.select<{ slug: string; ok: string | null }>('public_products', { select: 'slug,ok:value->research->l->en->>summary', limit: '2000' }).catch(() => []);
+	const rows = await listProducts();
+	const ok = new Set(r.filter((x) => x.ok).map((x) => x.slug));
+	return rows.filter((x) => ok.has(x.slug) && isSmall(x)).length;
+}
+
+/** The library of case studies people see: the 15 best small apps with a complete research (picked once), every
+ *  breakdown (one every 3 days joins it) and every app launched by its founder. The other apps stay in the engine
+ *  (market comparisons, ideas, niche searches) without being listed. */
+export async function librarySlugs(): Promise<Set<string>> {
+	let seed = await readMeta<string[] | null>('library2', null).catch(() => null);
+	const rows = await listProducts();
+	if (!seed) {
+		// researched, and really small: not a big company (public, acquired, or making millions a year)
+		const big = (summary: string, revenue: string) => {
+			if (/\b(nyse|nasdaq|publicly traded|public company|ipo|acquired by|subsidiary|fortune 500)\b/i.test(summary)) return true;
+			const m = revenue.match(/([\d.,]+)\s?(billion|bn|b\b|million|m\b)/i);
+			if (!m) return false;
+			const n = Number(m[1].replace(/,/g, '')) * (/^b/i.test(m[2]) ? 1e9 : 1e6);
+			return /month|mrr|\/mo/i.test(revenue) ? n >= 1e6 : n >= 12e6;
+		};
+		const researched = new Set<string>();
+		if (dbOn()) {
+			const r = await db.select<{ slug: string; at: string | null; ok: string | null; rev: string | null }>('public_products', { select: 'slug,at:value->research->>at,ok:value->research->l->en->>summary,rev:value->research->l->en->revenue->>text', limit: '2000' }).catch(() => []);
+			for (const x of r) if (x.at && x.ok && !big(x.ok, x.rev ?? '')) researched.add(x.slug);
+		} else for (const p of local()) if (p.research?.l && !big(p.research.l.en.summary, p.research.l.en.revenue?.text ?? '')) researched.add(p.slug);
+		const small = rows.filter((r) => isSmall(r) && r.app.icon).sort((a, b) => (b.bd?.ratings ?? 0) - (a.bd?.ratings ?? 0));
+		seed = small.filter((r) => researched.has(r.slug)).slice(0, 15).map((r) => r.slug);
+		if (seed.length >= 15) await writeMeta('library2', seed).catch(() => null);
+		else if (!G.__ucFilling) {
+			// not 15 yet: research the next small apps, one at a time, in the background (a few cents each), then pick again
+			const todo = small.filter((r) => !researched.has(r.slug)).slice(0, (15 - seed.length) * 2).map((r) => r.slug);
+			G.__ucFilling = (async () => {
+				for (const slug of todo) {
+					await researchOf(slug, true).catch(() => null);
+					if ((await librarySeedCount()) >= 15) break;
+				}
+			})().finally(() => (G.__ucFilling = null));
+		}
+	}
+	const { allEpisodes } = await import('./episodes.ts');
+	const eps = (await allEpisodes().catch(() => [])).map((e) => e.slug);
+	return new Set([...seed, ...eps, ...rows.filter((r) => r.founder).map((r) => r.slug)]);
 }
 
 /** Free visitors see the first `free` (15) products (by share of bad reviews); the rest is sent blurred and without

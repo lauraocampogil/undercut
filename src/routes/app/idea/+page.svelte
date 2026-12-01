@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import IdeaFull from '#lib/components/IdeaFull.svelte';
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
@@ -40,7 +41,7 @@
 					<a href="/app/idea/{p.date}" class="flex items-center gap-4 border-b border-line px-5 py-3.5 last:border-0 hover:bg-[#fafaf8]">
 						<span class="w-24 shrink-0 text-xs text-muted">{p.date}</span>
 						<span class="min-w-0 flex-1 truncate">{p.title[data.lang] ?? p.title.en}</span>
-						{#if !data.full}<span class="text-xs text-muted">🔒</span>{/if}
+						{#if !data.full}<span class="text-xs text-muted"><span class="inline-flex translate-y-[2px]"><Icon name="lock" size={15} /></span> </span>{/if}
 					</a>
 				{/each}
 			</div>

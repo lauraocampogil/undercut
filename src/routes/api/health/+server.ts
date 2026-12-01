@@ -154,6 +154,12 @@ export const GET = async ({ url, cookies, request }) => {
 			return json({ error: (e as Error).message, stack: (e as Error).stack?.slice(0, 600) });
 		}
 	}
+	if (url.searchParams.get('people')) {
+		const { people } = await import('#lib/server/marketing.ts');
+		const t = Date.now();
+		const list = await people();
+		return json({ list: list.map((p) => `${p.kind}: ${p.email.replace(/^(.{3}).*(@.*)$/, '$1…$2')}`), s: (Date.now() - t) / 1000, member: list.filter((p) => p.kind === 'member').length, free: list.filter((p) => p.kind === 'free').length, waitlist: list.filter((p) => p.kind === 'waitlist').length });
+	}
 	if (url.searchParams.get('reddittest')) {
 		const { search } = await import('#lib/server/reddit-asks.ts');
 		const t = Date.now();

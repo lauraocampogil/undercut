@@ -28,6 +28,13 @@
 		menu: 'M4 7h16M4 12h16M4 17h16',
 		x: 'M18 6 6 18M6 6l12 12',
 		calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
+		chat: 'M21 12a8 8 0 0 1-11.8 7L3 21l2-5.6A8 8 0 1 1 21 12z',
+		image: 'M3 5h18v14H3zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 19',
+		tag: 'M3 12V3h9l9 9-9 9zM7.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1',
+		pen: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+		bulb: 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z',
+		trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+		party: 'M5 21l4-12 7 7zM14 3l1 2M19 6l-2 1M20 11h-2M11 4c.6 1.5.6 3-.5 4.5',
 		list: 'M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'
 	} as const;
 	let { name, size = 16 }: { name: keyof typeof P; size?: number } = $props();

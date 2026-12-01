@@ -15,11 +15,12 @@
 	const path = $derived(page.url.pathname);
 	const initial = (s: string) => s.trim().slice(0, 1).toUpperCase() || 'U';
 
-	// Undercut: four tabs. Each one also lights up on the pages it leads to. A free account (made to launch an app)
+	// Undercut: five tabs. Each one also lights up on the pages it leads to. A free account (made to launch an app)
 	// opens Launches only: the other tabs show a lock and lead to the members page.
 	const nav = $derived([
 		{ href: '/app/breakdowns', label: L.nav.breakdowns, icon: 'book', also: ['/app/database', '/app/p'], members: true },
 		{ href: '/app/analyses', label: L.nav.idea, icon: 'flame', also: ['/app/idea', '/app/start'], members: true },
+		{ href: '/app/markets', label: L.nav.markets, icon: 'chart', also: [] as string[], members: true },
 		{ href: '/app/launch', label: L.nav.launch, icon: 'rocket', also: [] as string[], members: true },
 		{ href: '/app/launches', label: L.nav.launches, icon: 'megaphone', also: ['/app/story'], members: false }
 	]);

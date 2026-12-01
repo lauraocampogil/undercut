@@ -74,13 +74,34 @@ export function formatRange(e: Estimate, lang: string) {
 }
 
 /** The short figure out of a sentence like "~$5.6M/month in-app revenue (Sensor Tower, 2026)" — only when the
- *  sentence gives ONE clear figure (not "no figure found, third parties disagree: …"). */
-export function figureOf(text: string): { figure: string; rest: string } | null {
-	if (!text || /no (se )?(encontr|hay)|not found|no (direct|public|reliable)|aucun|pas de chiffre|differ|difieren|divergent|varían|vary/i.test(text)) return null;
-	const amount = String.raw`(?:[$€£]\s?[\d.,]+\s?(?:[kKmMbB]|million|billion)?|[\d.,]+\s?(?:[kKmMbB]|millones|millions|million|mil|billion)?\s?(?:[$€£]|USD|EUR|(?:de\s)?(?:dólares|dollars|euros)))`;
+ *  sentence gives ONE clear figure (not "no figure found, third parties disagree: …"). Shown compact: "$5.6M/mes". */
+export function figureOf(text: string, lang = 'en'): { figure: string; rest: string } | null {
+	if (!text) return null;
+	const amount = String.raw`(?:[$€£]\s?[\d.,]+\s?(?:[kKmMbB]\b|million|billion)?|[\d.,]+\s?(?:mil millones|[kKmMbB]\b|millones|millions|million|mil|billion|milliards?)?\s?(?:[$€£]|USD|EUR|(?:de\s)?(?:dólares|dollars|euros)))`;
 	const period = String.raw`(?:\s?(?:\/|per|por|par|al|a|an?)\s?(?:month|mes|mois|year|año|an|mo|yr))?(?:\s?(?:MRR|ARR))?`;
 	const m = text.match(new RegExp(`~?\\s?${amount}(?:\\s?[–-]\\s?${amount})?${period}`, 'i'));
-	if (!m || m.index! > 60) return null;
-	const figure = m[0].trim();
-	return { figure, rest: text.replace(m[0], '').replace(/^[\s,:;–-]+|[\s,:;–-]+$/g, '').trim() };
+	if (!m || m.index! > 80) return null;
+	// "no figure found… a third party says $1M-$10M": not a figure we can show
+	if (/no (se )?(encontr|hay)|not found|no (direct|public|reliable)|aucun|pas de chiffre|differ|difieren|divergent|varían|vary/i.test(text.slice(0, m.index!))) return null;
+	const rest = text.replace(m[0], '').replace(/^[\s,:;–-]+|[\s,:;–-]+$/g, '').trim();
+	return { figure: compact(m[0], text, lang) ?? m[0].trim(), rest };
+}
+
+/** "1.110 millones de dólares … anuales" → "$1.1B/año"; a range or anything unclear stays as written. */
+function compact(fig: string, text: string, lang: string): string | null {
+	if (/[–-]\s?[$€£\d]/.test(fig.replace(/^~/, ''))) return null; // a range: keep it as written
+	const raw = fig.match(/[\d.,]+/)?.[0];
+	if (!raw) return null;
+	// a separator followed by exactly 3 digits groups thousands ("1.110", "40,000"); otherwise it is a decimal ("5.6", "1,5")
+	const n0 = Number(/[.,]\d{3}$/.test(raw) && !/[.,]\d{1,2}$/.test(raw) ? raw.replace(/[.,]/g, '') : raw.replace(/[.,](?=\d{3}[.,])/g, '').replace(',', '.'));
+	if (!Number.isFinite(n0)) return null;
+	const f = fig.toLowerCase();
+	const scale = /mil millones|billion|milliard|\d\s?b\b/.test(f) ? 1e9 : /millones|million|\d\s?m\b/.test(f) ? 1e6 : /\d\s?k\b|\bmil\b/.test(f) ? 1e3 : 1;
+	const n = n0 * scale;
+	const cur = /€|eur/i.test(f) ? '€' : /£/.test(f) ? '£' : '$';
+	const t = `${fig} ${text}`;
+	const per = /mrr|month|mensual|al mes|par mois|\/\s?mo\b|mes\b|mois\b/i.test(t) ? 'm' : /arr|year|annual|anual|al año|par an|\/\s?yr\b|año\b|\ban\b/i.test(t) ? 'y' : '';
+	const P = { en: { m: '/mo', y: '/yr' }, fr: { m: '/mois', y: '/an' }, es: { m: '/mes', y: '/año' } }[(['en', 'fr', 'es'].includes(lang) ? lang : 'en') as 'en' | 'fr' | 'es'];
+	const num = n >= 1e9 ? `${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace(/\.0$/, '')}B` : n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '')}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : `${Math.round(n)}`;
+	return `${cur}${num}${per ? P[per as 'm' | 'y'] : ''}`;
 }

@@ -14,8 +14,7 @@
 
 <section class="mx-auto flex max-w-[720px] flex-col gap-7">
 	<header>
-		<span class="rounded-full bg-ink px-2.5 py-1 text-xs font-medium text-white">{F.badge}</span>
-		<h1 class="mt-3 text-[34px] font-medium tracking-tight">{F.title}</h1>
+		<h1 class="text-[34px] font-medium tracking-tight">{F.title}</h1>
 		<p class="mt-2 text-[15px] leading-relaxed text-ink-2">{F.intro}</p>
 	</header>
 

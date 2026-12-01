@@ -15,6 +15,8 @@ const EMPTY: Doors = { open: false, round: 0, seats: PRICE.roundSeats, given: 0,
 /** The state of the doors (closes them by itself once the seats are given or the date passed). */
 export async function doors(): Promise<Doors> {
 	const d = { ...EMPTY, ...(await readMeta<Doors>(KEY, EMPTY).catch(() => EMPTY)) };
+	// the first round is open from the start: until the first 60 members are in, anyone who joins gets in
+	if (d.round === 0) Object.assign(d, { open: d.given < d.seats, round: 1, openedAt: d.openedAt ?? null, closesAt: null });
 	if (d.open && (d.given >= d.seats || (d.closesAt && Date.now() > Date.parse(d.closesAt)))) {
 		d.open = false;
 		await writeMeta(KEY, d).catch(() => null);

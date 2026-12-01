@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	// A launch on its case study: the votes, and the feedback of builders (members comment, the founder answers).
 	import { enhance } from '$app/forms';
 	type C = { id: string; at: string; name: string; text: string; reply: { at: string; text: string } | null; mine: boolean };
@@ -26,10 +27,10 @@
 	};
 </script>
 
-<section id="launch" class="flex scroll-mt-20 flex-col gap-5 rounded-[28px] border-t-4 border-t-[#e0b100] bg-white p-6 shadow-sm sm:p-8">
+<section id="launch" class="flex scroll-mt-20 flex-col gap-5 rounded-[28px] bg-white p-6 shadow-sm sm:p-8">
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<div class="flex flex-col gap-1.5">
-			<p class="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#8a6100] uppercase"><span class="grid size-6 place-items-center rounded-lg bg-[#fff1c2] text-[13px]">🚀</span>{T.eyebrow}</p>
+			<p class="flex items-center gap-2 text-[11px] font-semibold text-[#8a6100] "><span class="grid size-6 place-items-center rounded-lg bg-[#fff1c2] text-[13px]"><span class="inline-flex translate-y-[2px]"><Icon name="rocket" size={15} /></span> </span>{T.eyebrow}</p>
 			<h2 class="text-[22px] leading-tight font-semibold tracking-tight">{launch.live ? T.live(launch.rank) : T.soon(fmt(launch.day))}</h2>
 		</div>
 		{#if launch.live}
@@ -44,7 +45,7 @@
 	</div>
 
 	<div id="comments" class="flex scroll-mt-20 flex-col gap-4 border-t border-line pt-5">
-		<div><p class="text-lg font-semibold">💬 {T.fb} · {comments.length}</p><p class="text-sm text-muted">{T.fbSub(app)}</p></div>
+		<div><p class="text-lg font-semibold"><span class="inline-flex translate-y-[2px]"><Icon name="chat" size={15} /></span> {T.fb} · {comments.length}</p><p class="text-sm text-muted">{T.fbSub(app)}</p></div>
 
 		{#if canTalk}
 			<form method="POST" action="?/comment" use:enhance={go('comment')} class="flex flex-col gap-2">
@@ -54,7 +55,7 @@
 			</form>
 		{:else}
 			<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tile p-4 text-sm">
-				<span class="text-ink-2">🔒 {T.membersOnly}</span>
+				<span class="text-ink-2"><span class="inline-flex translate-y-[2px]"><Icon name="lock" size={15} /></span> {T.membersOnly}</span>
 				{#if signedIn}<a href={inApp ? '/app/members' : '/waitlist'} class="btn btn-primary">{T.join}</a>{:else}<a href="/login?next={encodeURIComponent(`/app/p/${slug}#comments`)}" class="btn btn-primary">{T.signIn}</a>{/if}
 			</div>
 		{/if}
@@ -66,7 +67,7 @@
 				</div>
 				<p class="text-[15px] leading-relaxed whitespace-pre-line">{c.text}</p>
 				{#if c.reply}
-					<div class="mt-1 ml-4 rounded-xl border-l-2 border-[#e0b100] bg-white p-3 text-sm"><span class="mb-1 inline-block rounded-full bg-[#fff1c2] px-2 py-0.5 text-[11px] font-semibold text-[#8a6100]">{T.founderTag}</span><p class="leading-relaxed whitespace-pre-line">{c.reply.text}</p></div>
+					<div class="mt-1 ml-4 rounded-xl bg-[#fff8e1] p-3 text-sm"><span class="mb-1 inline-block rounded-full bg-[#fff1c2] px-2 py-0.5 text-[11px] font-semibold text-[#8a6100]">{T.founderTag}</span><p class="leading-relaxed whitespace-pre-line">{c.reply.text}</p></div>
 				{:else if founder}
 					{#if replying === c.id}
 						<form method="POST" action="?/reply" use:enhance={go(`r-${c.id}`)} class="flex flex-col gap-2">

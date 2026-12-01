@@ -126,7 +126,7 @@
 					<span class="min-w-0 flex-1"><span class="block truncate font-medium">{p.app.name}</span><span class="block truncate text-xs text-muted">{m?.rating ? `${m.rating.toFixed(1)}★` : ''}{m?.installs ? ` · ${m.installs}` : ''}</span></span>
 				</span>
 				{#if m?.charges || m?.grossing}<span class="text-xs text-ink-2">{m.charges === 'paid' ? `${X.paid} · ${m.price}` : m.charges === 'iap' ? `${X.iap}${m.iap ? ` · ${m.iap}` : ''}` : m.charges === 'free' ? X.free : ''}{m.grossing ? ` · #${m.grossing.rank} grossing` : ''}</span>{/if}
-				{#if has}<span class="mt-auto text-xs font-medium text-[#1a56db]">{X.case} →</span>{/if}
+				{#if has}<span class="mt-auto text-xs font-medium text-[#1a56db]">{X.case}</span>{/if}
 			</svelte:element>
 		{/each}
 	</section>
@@ -151,11 +151,11 @@
 				<div class="flex flex-col gap-4 rounded-[24px] bg-ink p-6 text-white sm:p-8">
 					{#if data.gapIdea}
 						{@const G = data.gapIdea}
-						<p class="text-[11px] font-semibold tracking-wider text-[#ffd76a] uppercase">{G.kind === 'gap' ? X.gapK : X.angle}</p>
+						<p class="text-[11px] font-semibold text-[#ffd76a] ">{G.kind === 'gap' ? X.gapK : X.angle}</p>
 						<p class="text-[24px] leading-snug font-medium tracking-tight">{G.title}</p>
 						<p class="text-[15px] leading-relaxed text-white/75">{G.why}</p>
 						{#if G.how.length}<ol class="grid gap-3 md:grid-cols-3">{#each G.how as h, i}<li class="flex flex-col gap-1.5 rounded-2xl bg-white/[0.07] p-4 text-sm text-white/85"><span class="big text-lg text-[#ffd76a]">{i + 1}</span>{h}</li>{/each}</ol>{/if}
-						<a href="/app/start?slug={encodeURIComponent(data.slug)}&gap={encodeURIComponent(G.raw)}" class="self-start rounded-full bg-[#ffd76a] px-5 py-2.5 text-sm font-medium text-black">{X.start} →</a>
+						<a href="/app/start?slug={encodeURIComponent(data.slug)}&gap={encodeURIComponent(G.raw)}" class="self-start rounded-full bg-[#ffd76a] px-5 py-2.5 text-sm font-medium text-black">{X.start}</a>
 					{:else}
 						<p class="text-sm text-white/70">{P.noGaps}</p>
 					{/if}
@@ -181,7 +181,7 @@
 								{/each}
 							</div>
 							<div class="mt-auto flex flex-wrap items-center gap-3 border-t border-line pt-3">
-								<a href="/app/start?slug={encodeURIComponent(data.slug)}&gap={encodeURIComponent(a.themes.find((x) => x.id === g.id)?.label ?? g.label)}" class="rounded-full bg-[#ffd76a] px-4 py-2 text-sm font-medium text-black">{X.start} →</a>
+								<a href="/app/start?slug={encodeURIComponent(data.slug)}&gap={encodeURIComponent(a.themes.find((x) => x.id === g.id)?.label ?? g.label)}" class="rounded-full bg-[#ffd76a] px-4 py-2 text-sm font-medium text-black">{X.start}</a>
 								<a href="/app/analyses/{a.id}/{g.id}" class="text-sm text-muted underline">{X.see}</a>
 							</div>
 						</div>
@@ -190,7 +190,7 @@
 			{/if}
 			{#if solved.length}
 				<div class="card flex flex-col gap-2 p-5">
-					<p class="text-xs font-semibold tracking-wider text-good uppercase">{P.solved}</p>
+					<p class="text-[13px] font-semibold text-good ">{P.solved}</p>
 					{#each solved as g (g.id)}
 						<a href="/app/analyses/{a.id}/{g.id}" class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line py-2 last:border-0 hover:text-ink">
 							<span class="text-[15px] font-medium">{g.label}</span>

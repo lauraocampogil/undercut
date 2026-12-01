@@ -3,7 +3,7 @@ import type { Lang } from './site-i18n.ts';
 
 type Opt = [key: string, label: string];
 export type WaitDict = {
-	title: string; sub: string; perks: string[]; steps: string[];
+	title: string; titleOpen: string; openNote: string; sub: string; perks: string[]; steps: string[];
 	email: string; name: string; next: string; back: string; send: string; sending: string; required: string;
 	role: string; roles: Opt[]; building: string; buildingPh: string; stage: string; stages: Opt[]; type: string; types: Opt[];
 	today: string; todays: Opt[]; todayOther: string; paid: string; paidPh: string; pain: string; painPh: string;
@@ -14,6 +14,8 @@ export type WaitDict = {
 
 const en: WaitDict = {
 	title: 'Join the list for the next opening',
+	titleOpen: 'The doors are open: get into Undercut',
+	openNote: 'The doors are open: confirm your email and your access arrives by email right away. Invite friends to help them get in too.',
 	sub: 'Undercut takes apart the apps that work: why they work, how they make money, what they do on social media, and the gap their bad reviews leave. Plus a marketing plan for your own app. It opens in rounds of 60 people: join the list and tell us what you build.',
 	perks: ['Undercut opens in rounds of 60 people, €49/month', 'Your feature requests go first', 'Early access before everyone else'],
 	steps: ['You', 'What you build', 'How you do it today', 'What you need'],
@@ -31,7 +33,7 @@ const en: WaitDict = {
 	paid: 'Do you pay for a tool for this today? Which one, and how much?', paidPh: 'No / AppFollow, €… / …',
 	pain: 'What is the hardest or most annoying part?', painPh: 'Too many reviews to read, hard to compare with competitors, no time…',
 	jobs: 'What would you use Undercut for?', jobsHint: 'Pick up to 3',
-	jobList: [['validate', 'Validate a new idea before building'], ['gaps', 'Find what competitors’ users hate, to do better'], ['roadmap', 'Decide what to fix or build next'], ['copy', 'Write marketing that speaks to real pain'], ['show', 'Show users what I fixed (fix score, badge)'], ['research', 'Market or investment research'], ['monitor', 'Watch my own reviews over time']],
+	jobList: [['validate', 'Validate a new idea before building'], ['gaps', 'Find what competitors’ users hate, to do better'], ['roadmap', 'Decide what to fix or build next'], ['copy', 'Write marketing that speaks to the pain people feel'], ['show', 'Show users what I fixed (fix score, badge)'], ['research', 'Market or investment research'], ['monitor', 'Watch my own reviews over time']],
 	sources: 'Which sources matter most to you?',
 	sourceList: [['appstore', 'App Store'], ['googleplay', 'Google Play'], ['reddit', 'Reddit'], ['g2', 'G2 / Capterra'], ['trustpilot', 'Trustpilot'], ['hn', 'Hacker News'], ['github', 'GitHub issues'], ['x', 'X / Twitter'], ['producthunt', 'Product Hunt'], ['youtube', 'YouTube comments']],
 	feature: 'If Undercut did one thing perfectly for you, what would it be?', featurePh: 'Weekly alert when a competitor gets bad reviews, export to Notion…',
@@ -45,6 +47,8 @@ const en: WaitDict = {
 
 const fr: WaitDict = {
 	title: 'Rejoignez la liste pour la prochaine ouverture',
+	titleOpen: 'Les portes sont ouvertes : entrez dans Undercut',
+	openNote: 'Les portes sont ouvertes : confirmez votre email et votre accès arrive tout de suite par email. Invitez des amis pour qu’ils entrent aussi.',
 	sub: 'Undercut décortique les apps qui marchent : pourquoi elles marchent, comment elles gagnent de l’argent, ce qu’elles font sur les réseaux, et le trou que laissent leurs avis négatifs. Plus un plan marketing pour votre app. Il ouvre par vagues de 60 personnes : rejoignez la liste et dites-nous ce que vous construisez.',
 	perks: ['Undercut ouvre par vagues de 60 personnes, 49 €/mois', 'Vos demandes passent en premier', 'Accès avant tout le monde'],
 	steps: ['Vous', 'Votre produit', 'Aujourd’hui', 'Vos besoins'],
@@ -62,7 +66,7 @@ const fr: WaitDict = {
 	paid: 'Payez-vous un outil pour ça ? Lequel, et combien ?', paidPh: 'Non / AppFollow, … € / …',
 	pain: 'Quelle est la partie la plus difficile ou pénible ?', painPh: 'Trop d’avis à lire, difficile de comparer avec les concurrents, pas le temps…',
 	jobs: 'Pour quoi utiliseriez-vous Undercut ?', jobsHint: 'Jusqu’à 3 choix',
-	jobList: [['validate', 'Valider une idée avant de la construire'], ['gaps', 'Voir ce que les utilisateurs des concurrents détestent'], ['roadmap', 'Décider quoi corriger ou construire ensuite'], ['copy', 'Écrire un marketing qui parle des vrais problèmes'], ['show', 'Montrer ce que j’ai corrigé (score, badge)'], ['research', 'Étude de marché ou d’investissement'], ['monitor', 'Suivre mes propres avis dans le temps']],
+	jobList: [['validate', 'Valider une idée avant de la construire'], ['gaps', 'Voir ce que les utilisateurs des concurrents détestent'], ['roadmap', 'Décider quoi corriger ou construire ensuite'], ['copy', 'Écrire un marketing qui parle des problèmes que les gens vivent'], ['show', 'Montrer ce que j’ai corrigé (score, badge)'], ['research', 'Étude de marché ou d’investissement'], ['monitor', 'Suivre mes propres avis dans le temps']],
 	sources: 'Quelles sources comptent le plus pour vous ?',
 	sourceList: [['appstore', 'App Store'], ['googleplay', 'Google Play'], ['reddit', 'Reddit'], ['g2', 'G2 / Capterra'], ['trustpilot', 'Trustpilot'], ['hn', 'Hacker News'], ['github', 'Issues GitHub'], ['x', 'X / Twitter'], ['producthunt', 'Product Hunt'], ['youtube', 'Commentaires YouTube']],
 	feature: 'Si Undercut faisait une seule chose parfaitement pour vous, ce serait quoi ?', featurePh: 'Alerte hebdo quand un concurrent reçoit de mauvais avis, export Notion…',
@@ -76,6 +80,8 @@ const fr: WaitDict = {
 
 const es: WaitDict = {
 	title: 'Únete a la lista para la próxima apertura',
+	titleOpen: 'Las puertas están abiertas: entra en Undercut',
+	openNote: 'Las puertas están abiertas: confirma tu email y tu acceso te llega por email enseguida. Invita a amigos para que entren también.',
 	sub: 'Undercut desmonta las apps que funcionan: por qué funcionan, cómo ganan dinero, qué hacen en redes y el hueco que dejan sus malas reseñas. Y te da un plan de marketing para tu propia app. Abre por tandas de 60 personas: únete a la lista y cuéntanos qué construyes.',
 	perks: ['Undercut abre por tandas de 60 personas, 49 €/mes', 'Tus peticiones van primero', 'Acceso antes que nadie'],
 	steps: ['Tú', 'Tu producto', 'Hoy en día', 'Lo que necesitas'],
@@ -93,7 +99,7 @@ const es: WaitDict = {
 	paid: '¿Pagas hoy alguna herramienta para esto? ¿Cuál y cuánto?', paidPh: 'No / AppFollow, … € / …',
 	pain: '¿Qué es lo más difícil o pesado?', painPh: 'Demasiadas reseñas, difícil comparar con la competencia, no tengo tiempo…',
 	jobs: '¿Para qué usarías Undercut?', jobsHint: 'Elige hasta 3',
-	jobList: [['validate', 'Validar una idea antes de construirla'], ['gaps', 'Ver lo que odian los usuarios de la competencia'], ['roadmap', 'Decidir qué arreglar o construir después'], ['copy', 'Escribir marketing que hable de problemas reales'], ['show', 'Mostrar lo que arreglé (fix score, badge)'], ['research', 'Estudio de mercado o de inversión'], ['monitor', 'Seguir mis propias reseñas en el tiempo']],
+	jobList: [['validate', 'Validar una idea antes de construirla'], ['gaps', 'Ver lo que odian los usuarios de la competencia'], ['roadmap', 'Decidir qué arreglar o construir después'], ['copy', 'Escribir marketing que hable de los problemas que vive la gente'], ['show', 'Mostrar lo que arreglé (fix score, badge)'], ['research', 'Estudio de mercado o de inversión'], ['monitor', 'Seguir mis propias reseñas en el tiempo']],
 	sources: '¿Qué fuentes te importan más?',
 	sourceList: [['appstore', 'App Store'], ['googleplay', 'Google Play'], ['reddit', 'Reddit'], ['g2', 'G2 / Capterra'], ['trustpilot', 'Trustpilot'], ['hn', 'Hacker News'], ['github', 'Issues de GitHub'], ['x', 'X / Twitter'], ['producthunt', 'Product Hunt'], ['youtube', 'Comentarios de YouTube']],
 	feature: 'Si Undercut hiciera una sola cosa perfecta para ti, ¿cuál sería?', featurePh: 'Alerta semanal cuando un competidor recibe malas reseñas, exportar a Notion…',

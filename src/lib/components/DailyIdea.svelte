@@ -13,9 +13,9 @@
 	};
 	let { idea, lang = 'en', full = false, compact = false, href = '/idea', dark = false }: { idea: Idea; lang?: string; full?: boolean; compact?: boolean; href?: string; dark?: boolean } = $props();
 	const L = {
-		en: { label: 'Idea of the day', demand: 'reviews ask for it', pain: 'of them are 1–2★', failing: (n: number, of: number) => `${n} of ${of} apps fail at it`, users: 'ratings on these apps', problem: 'The problem', who: 'Who would pay', build: 'Build first', why: 'Why it’s still open', proof: 'Proof: real reviews', from: 'From the reviews of', open: 'See the full idea', start: 'Start this idea', market: 'Open the market', note: 'The numbers come from the reviews. The idea is written by AI from them: check it before you build.' },
-		fr: { label: 'Idée du jour', demand: 'avis le demandent', pain: 'sont à 1–2★', failing: (n: number, of: number) => `${n} apps sur ${of} échouent`, users: 'notes sur ces apps', problem: 'Le problème', who: 'Qui paierait', build: 'À construire d’abord', why: 'Pourquoi c’est encore ouvert', proof: 'Preuve : de vrais avis', from: 'D’après les avis de', open: 'Voir l’idée complète', start: 'Lancer cette idée', market: 'Ouvrir le marché', note: 'Les chiffres viennent des avis. L’idée est rédigée par l’IA à partir d’eux : vérifiez avant de construire.' },
-		es: { label: 'Idea del día', demand: 'reseñas lo piden', pain: 'son de 1–2★', failing: (n: number, of: number) => `${n} de ${of} apps fallan`, users: 'valoraciones en estas apps', problem: 'El problema', who: 'Quién pagaría', build: 'Qué construir primero', why: 'Por qué sigue libre', proof: 'Prueba: reseñas reales', from: 'Sacada de las reseñas de', open: 'Ver la idea completa', start: 'Empieza esta idea', market: 'Abrir el mercado', note: 'Las cifras salen de las reseñas. La idea la redacta la IA a partir de ellas: compruébala antes de construir.' }
+		en: { label: 'Idea of the day', demand: 'reviews ask for it', pain: 'of them are 1–2★', failing: (n: number, of: number) => `${n} of ${of} apps fail at it`, users: 'ratings on these apps', problem: 'The problem', who: 'Who would pay', build: 'Build first', why: 'Why it’s still open', proof: 'Proof: what users write', from: 'From the reviews of', open: 'See the full idea', start: 'Start this idea', market: 'Open the market', note: 'The numbers come from the reviews. The idea is written by AI from them: check it before you build.' },
+		fr: { label: 'Idée du jour', demand: 'avis le demandent', pain: 'sont à 1–2★', failing: (n: number, of: number) => `${n} apps sur ${of} échouent`, users: 'notes sur ces apps', problem: 'Le problème', who: 'Qui paierait', build: 'À construire d’abord', why: 'Pourquoi c’est encore ouvert', proof: 'Preuve : ce que les utilisateurs écrivent', from: 'D’après les avis de', open: 'Voir l’idée complète', start: 'Lancer cette idée', market: 'Ouvrir le marché', note: 'Les chiffres viennent des avis. L’idée est rédigée par l’IA à partir d’eux : vérifiez avant de construire.' },
+		es: { label: 'Idea del día', demand: 'reseñas lo piden', pain: 'son de 1–2★', failing: (n: number, of: number) => `${n} de ${of} apps fallan`, users: 'valoraciones en estas apps', problem: 'El problema', who: 'Quién pagaría', build: 'Qué construir primero', why: 'Por qué sigue libre', proof: 'Prueba: lo que escriben los usuarios', from: 'Sacada de las reseñas de', open: 'Ver la idea completa', start: 'Empieza esta idea', market: 'Abrir el mercado', note: 'Las cifras salen de las reseñas. La idea la redacta la IA a partir de ellas: compruébala antes de construir.' }
 	}[(lang as 'en' | 'fr' | 'es') in { en: 1, fr: 1, es: 1 } ? (lang as 'en' | 'fr' | 'es') : 'en'];
 	const c = $derived(idea.copy[(lang as 'en' | 'fr' | 'es')] ?? idea.copy.en);
 	const k = $derived(kindOf(idea.kind));
@@ -59,17 +59,17 @@
 
 	{#if full}
 		<div class="grid gap-4 md:grid-cols-2">
-			<section class="rounded-2xl p-5 {tone.tile}"><h3 class="text-xs font-semibold tracking-wider uppercase {tone.muted}">{L.problem}</h3><p class="mt-2 leading-relaxed">{c.problem}</p></section>
-			<section class="rounded-2xl p-5 {tone.tile}"><h3 class="text-xs font-semibold tracking-wider uppercase {tone.muted}">{L.who}</h3><p class="mt-2 leading-relaxed">{c.who}</p></section>
+			<section class="rounded-2xl p-5 {tone.tile}"><h3 class="text-[13px] font-semibold  {tone.muted}">{L.problem}</h3><p class="mt-2 leading-relaxed">{c.problem}</p></section>
+			<section class="rounded-2xl p-5 {tone.tile}"><h3 class="text-[13px] font-semibold  {tone.muted}">{L.who}</h3><p class="mt-2 leading-relaxed">{c.who}</p></section>
 			<section class="rounded-2xl p-5 {tone.tile}">
-				<h3 class="text-xs font-semibold tracking-wider uppercase {tone.muted}">{L.build}</h3>
+				<h3 class="text-[13px] font-semibold  {tone.muted}">{L.build}</h3>
 				<ol class="mt-2 flex flex-col gap-2">{#each c.build as b, i}<li class="flex gap-3"><span class="big {tone.muted}">{i + 1}</span><span>{b}</span></li>{/each}</ol>
 			</section>
-			<section class="rounded-2xl p-5 {tone.tile}"><h3 class="text-xs font-semibold tracking-wider uppercase {tone.muted}">{L.why}</h3><p class="mt-2 leading-relaxed">{c.whyNow}</p></section>
+			<section class="rounded-2xl p-5 {tone.tile}"><h3 class="text-[13px] font-semibold  {tone.muted}">{L.why}</h3><p class="mt-2 leading-relaxed">{c.whyNow}</p></section>
 		</div>
 		{#if idea.quotes.length}
 			<section class="flex flex-col gap-3">
-				<h3 class="text-xs font-semibold tracking-wider uppercase {tone.muted}">{L.proof}</h3>
+				<h3 class="text-[13px] font-semibold  {tone.muted}">{L.proof}</h3>
 				<div class="grid gap-3 md:grid-cols-2">
 					{#each idea.quotes as q}
 						<figure class="rounded-2xl border p-4 {tone.line}">
@@ -84,11 +84,11 @@
 				</div>
 			</section>
 		{/if}
-		<a href="/app/start?idea={idea.date}" class="self-start rounded-full bg-[#ffd76a] px-6 py-3 text-sm font-medium text-black">{L.start} →</a>
+		<a href="/app/start?idea={idea.date}" class="self-start rounded-full bg-[#ffd76a] px-6 py-3 text-sm font-medium text-black">{L.start}</a>
 		<p class="text-xs {tone.muted}">{L.note}</p>
 	{:else}
 		<div class="flex flex-wrap gap-2">
-			<a href="/app/start?idea={idea.date}" class="rounded-full bg-[#ffd76a] px-5 py-2.5 text-sm font-medium text-black">{L.start} →</a>
+			<a href="/app/start?idea={idea.date}" class="rounded-full bg-[#ffd76a] px-5 py-2.5 text-sm font-medium text-black">{L.start}</a>
 			<a href={href} class="rounded-full px-5 py-2.5 text-sm font-medium {dark ? 'bg-white/10 text-white' : 'border border-line'}">{L.open}</a>
 		</div>
 	{/if}

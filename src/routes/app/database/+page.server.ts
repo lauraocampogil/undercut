@@ -1,11 +1,13 @@
-import { listProducts, lockRows } from '#lib/server/public.ts';
+import { librarySlugs, listProducts, lockRows } from '#lib/server/public.ts';
 import { fullAccess } from '#lib/server/access.ts';
 
 // The whole database inside the app. Free accounts see 15 products; the others are listed blurred, without
 // names, icons or complaints (that data never leaves the server).
 export const load = async ({ locals }) => {
 	const full = fullAccess(locals);
-	const all = await listProducts();
+	// the library only: the 15 starting case studies, every breakdown and every app launched by its founder
+	const lib = await librarySlugs();
+	const all = (await listProducts()).filter((r) => lib.has(r.slug));
 	const rows = lockRows(all, full).map((r, i) => ({ ...r, rank: i + 1 }));
 
 	// categories: how many products, and the average share of bad reviews (computed on all products, names never sent)

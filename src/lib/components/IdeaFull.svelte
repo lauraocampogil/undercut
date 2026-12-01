@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	// The whole idea of the day, in the case study's visual language: one colored section per question a builder asks.
 	import SectionHead from '#lib/components/SectionHead.svelte';
 	import { TONE } from '#lib/tones.ts';
@@ -12,9 +13,9 @@
 	const lg = $derived((['en', 'fr', 'es'].includes(lang) ? lang : 'en') as 'en' | 'fr' | 'es');
 	const L = $derived(
 		{
-			en: { label: 'Idea of the day', demand: 'reviews ask for it', pain: 'of them are 1–2★', failing: (n: number, of: number) => `of ${of} apps fail at it`, users: 'ratings on these apps', from: 'From the reviews of', sec: { problem: 'The problem', who: 'Who would pay', money: 'Is there money?', why: 'Why now', build: 'First version', quotes: 'What people say' }, whoT: 'The people already paying for these apps', moneyT: { strong: 'Yes: people pay in this market', some: 'Some apps charge: there is a paying public', weak: 'Mostly free apps: hard to charge here', unknown: 'Not enough data yet' }, whyT: 'Why nobody has solved it yet', buildT: 'Build only this', buildSub: 'The smallest version that solves the problem. Everything else can wait.', quotesT: 'Real reviews, word for word', paid: 'Paid', iap: 'In-app purchases', free: 'Free', est: 'estimate', verified: 'verified', start: 'Start this idea', startSub: 'Your launch plan from this market: what to build, pricing, where your first users are, your first week and ready-to-paste prompts.', note: 'The numbers come from the reviews and the stores. The idea is written by AI from them: check it before you build.' },
-			fr: { label: 'Idée du jour', demand: 'avis le demandent', pain: 'sont à 1–2★', failing: (n: number, of: number) => `apps sur ${of} échouent`, users: 'notes sur ces apps', from: 'D’après les avis de', sec: { problem: 'Le problème', who: 'Qui paierait', money: 'Y a-t-il de l’argent ?', why: 'Pourquoi maintenant', build: 'Première version', quotes: 'Ce que disent les gens' }, whoT: 'Les gens qui paient déjà ces apps', moneyT: { strong: 'Oui : les gens paient dans ce marché', some: 'Certaines apps font payer : il y a un public qui paie', weak: 'Surtout des apps gratuites : difficile de faire payer', unknown: 'Pas encore assez de données' }, whyT: 'Pourquoi personne ne l’a encore résolu', buildT: 'Construisez seulement ceci', buildSub: 'La plus petite version qui résout le problème. Le reste peut attendre.', quotesT: 'De vrais avis, mot pour mot', paid: 'Payante', iap: 'Achats intégrés', free: 'Gratuite', est: 'estimation', verified: 'vérifié', start: 'Lancer cette idée', startSub: 'Votre plan de lancement à partir de ce marché : quoi construire, les prix, où sont vos premiers utilisateurs, votre première semaine et des prompts prêts à coller.', note: 'Les chiffres viennent des avis et des stores. L’idée est rédigée par l’IA à partir d’eux : vérifiez avant de construire.' },
-			es: { label: 'Idea del día', demand: 'reseñas lo piden', pain: 'son de 1–2★', failing: (n: number, of: number) => `de ${of} apps fallan en esto`, users: 'valoraciones en estas apps', from: 'Sacada de las reseñas de', sec: { problem: 'El problema', who: 'Quién pagaría', money: '¿Hay dinero?', why: 'Por qué ahora', build: 'Primera versión', quotes: 'Lo que dice la gente' }, whoT: 'La gente que ya paga por estas apps', moneyT: { strong: 'Sí: la gente paga en este mercado', some: 'Algunas apps cobran: hay un público que paga', weak: 'Casi todas son gratis: aquí es difícil cobrar', unknown: 'Todavía no hay datos suficientes' }, whyT: 'Por qué nadie lo ha resuelto todavía', buildT: 'Construye solo esto', buildSub: 'La versión más pequeña que resuelve el problema. Todo lo demás puede esperar.', quotesT: 'Reseñas reales, palabra por palabra', paid: 'De pago', iap: 'Compras en la app', free: 'Gratis', est: 'estimación', verified: 'verificado', start: 'Empieza esta idea', startSub: 'Tu plan de lanzamiento con este mercado: qué construir, precios, dónde están tus primeros usuarios, tu primera semana y prompts listos para pegar.', note: 'Las cifras salen de las reseñas y las tiendas. La idea la redacta la IA a partir de ellas: compruébala antes de construir.' }
+			en: { label: 'Idea of the day', demand: 'reviews ask for it', pain: 'of them are 1–2★', failing: (n: number, of: number) => `of ${of} apps fail at it`, users: 'ratings on these apps', from: 'From the reviews of', sec: { problem: 'The problem', who: 'Who would pay', money: 'Is there money?', why: 'Why now', build: 'First version', quotes: 'What people say' }, whoT: 'The people already paying for these apps', moneyT: { strong: 'Yes: people pay in this market', some: 'Some apps charge: there is a paying public', weak: 'Mostly free apps: hard to charge here', unknown: 'Not enough data yet' }, whyT: 'Why nobody has solved it yet', buildT: 'Build only this', buildSub: 'The smallest version that solves the problem. Everything else can wait.', quotesT: 'What users write, word for word', paid: 'Paid', iap: 'In-app purchases', free: 'Free', est: 'estimate', verified: 'verified', start: 'Start this idea', startSub: 'Your launch plan from this market: what to build, pricing, where your first users are, your first week and ready-to-paste prompts.', note: 'The numbers come from the reviews and the stores. The idea is written by AI from them: check it before you build.' },
+			fr: { label: 'Idée du jour', demand: 'avis le demandent', pain: 'sont à 1–2★', failing: (n: number, of: number) => `apps sur ${of} échouent`, users: 'notes sur ces apps', from: 'D’après les avis de', sec: { problem: 'Le problème', who: 'Qui paierait', money: 'Y a-t-il de l’argent ?', why: 'Pourquoi maintenant', build: 'Première version', quotes: 'Ce que disent les gens' }, whoT: 'Les gens qui paient déjà ces apps', moneyT: { strong: 'Oui : les gens paient dans ce marché', some: 'Certaines apps font payer : il y a un public qui paie', weak: 'Surtout des apps gratuites : difficile de faire payer', unknown: 'Pas encore assez de données' }, whyT: 'Pourquoi personne ne l’a encore résolu', buildT: 'Construisez seulement ceci', buildSub: 'La plus petite version qui résout le problème. Le reste peut attendre.', quotesT: 'Ce que les utilisateurs écrivent, mot pour mot', paid: 'Payante', iap: 'Achats intégrés', free: 'Gratuite', est: 'estimation', verified: 'vérifié', start: 'Lancer cette idée', startSub: 'Votre plan de lancement à partir de ce marché : quoi construire, les prix, où sont vos premiers utilisateurs, votre première semaine et des prompts prêts à coller.', note: 'Les chiffres viennent des avis et des stores. L’idée est rédigée par l’IA à partir d’eux : vérifiez avant de construire.' },
+			es: { label: 'Idea del día', demand: 'reseñas lo piden', pain: 'son de 1–2★', failing: (n: number, of: number) => `de ${of} apps fallan en esto`, users: 'valoraciones en estas apps', from: 'Sacada de las reseñas de', sec: { problem: 'El problema', who: 'Quién pagaría', money: '¿Hay dinero?', why: 'Por qué ahora', build: 'Primera versión', quotes: 'Lo que dice la gente' }, whoT: 'La gente que ya paga por estas apps', moneyT: { strong: 'Sí: la gente paga en este mercado', some: 'Algunas apps cobran: hay un público que paga', weak: 'Casi todas son gratis: aquí es difícil cobrar', unknown: 'Todavía no hay datos suficientes' }, whyT: 'Por qué nadie lo ha resuelto todavía', buildT: 'Construye solo esto', buildSub: 'La versión más pequeña que resuelve el problema. Todo lo demás puede esperar.', quotesT: 'Lo que escriben los usuarios, palabra por palabra', paid: 'De pago', iap: 'Compras en la app', free: 'Gratis', est: 'estimación', verified: 'verificado', start: 'Empieza esta idea', startSub: 'Tu plan de lanzamiento con este mercado: qué construir, precios, dónde están tus primeros usuarios, tu primera semana y prompts listos para pegar.', note: 'Las cifras salen de las reseñas y las tiendas. La idea la redacta la IA a partir de ellas: compruébala antes de construir.' }
 		}[lg]
 	);
 	const c = $derived(idea.copy[lg] ?? idea.copy.en);
@@ -53,12 +54,12 @@
 
 	<!-- problem + who would pay -->
 	<div class="grid gap-5 md:grid-cols-2">
-		<section class="card flex flex-col gap-4 border-t-4 p-6" style="border-top-color:{TONE.problem.bar}">
+		<section class="card flex flex-col gap-4 p-6">
 			<SectionHead tone="problem" eyebrow={L.sec.problem} />
 			<p class="text-[17px] leading-relaxed">{c.problem}</p>
 			{#if idea.quotes[0]}<blockquote class="rounded-2xl bg-bad-bg/60 p-4 text-sm leading-relaxed text-ink-2">“{idea.quotes[0].text}” <span class="block pt-1 text-xs text-[#e0a800]">{stars(idea.quotes[0].stars)} <span class="text-muted">· {idea.quotes[0].app}</span></span></blockquote>{/if}
 		</section>
-		<section class="card flex flex-col gap-4 border-t-4 p-6" style="border-top-color:{TONE.who.bar}">
+		<section class="card flex flex-col gap-4 p-6">
 			<SectionHead tone="who" eyebrow={L.sec.who} />
 			<p class="text-[17px] leading-relaxed">{c.who}</p>
 			<p class="mt-auto flex flex-wrap items-center gap-2 text-sm text-ink-2"><span class="big text-2xl text-ink">{big(idea.scores.users)}</span> {L.users}</p>
@@ -67,7 +68,7 @@
 
 	<!-- is there money: the apps people already pay for -->
 	{#if money?.apps.length}
-		<section class="card flex flex-col gap-5 border-t-4 p-6 sm:p-8" style="border-top-color:{TONE.money.bar}">
+		<section class="card flex flex-col gap-5 p-6 sm:p-8">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<SectionHead tone="money" eyebrow={L.sec.money} title={L.moneyT[money.level]} />
 				<span class="rounded-full px-3 py-1 text-xs font-semibold {levelColor[money.level]}">{money.charging}/{money.apps.length} {lg === 'en' ? 'charge' : lg === 'fr' ? 'font payer' : 'cobran'}</span>
@@ -89,13 +90,13 @@
 	{/if}
 
 	<!-- why now -->
-	<section class="card flex flex-col gap-4 border-t-4 p-6 sm:p-8" style="border-top-color:{TONE.why.bar}">
+	<section class="card flex flex-col gap-4 p-6 sm:p-8">
 		<SectionHead tone="why" eyebrow={L.sec.why} title={L.whyT} />
 		<p class="max-w-3xl text-[17px] leading-relaxed">{c.whyNow}</p>
 	</section>
 
 	<!-- first version: only this -->
-	<section class="card flex flex-col gap-5 border-t-4 p-6 sm:p-8" style="border-top-color:{TONE.build.bar}">
+	<section class="card flex flex-col gap-5 p-6 sm:p-8">
 		<SectionHead tone="build" eyebrow={L.sec.build} title={L.buildT} sub={L.buildSub} />
 		<ol class="grid gap-3 sm:grid-flow-col sm:grid-cols-2 sm:[grid-template-rows:repeat(var(--rows),auto)]" style="--rows:{Math.ceil(c.build.length / 2)}">
 			{#each c.build as b, i}
@@ -109,7 +110,7 @@
 
 	<!-- what people say -->
 	{#if idea.quotes.length}
-		<section class="card flex flex-col gap-5 border-t-4 p-6 sm:p-8" style="border-top-color:{TONE.quotes.bar}">
+		<section class="card flex flex-col gap-5 p-6 sm:p-8">
 			<SectionHead tone="quotes" eyebrow={L.sec.quotes} title={L.quotesT} />
 			<div class="grid gap-3 md:grid-cols-2">
 				{#each idea.quotes as q}
@@ -127,8 +128,8 @@
 
 	<!-- start it -->
 	<a href="/app/start?idea={idea.date}" class="group flex flex-wrap items-center justify-between gap-4 rounded-[28px] bg-[#ffd76a] p-6 text-black sm:p-8">
-		<span class="flex max-w-2xl flex-col gap-1"><span class="text-[24px] font-semibold tracking-tight">🚀 {L.start}</span><span class="text-[15px] text-black/70">{L.startSub}</span></span>
-		<span class="rounded-full bg-black px-6 py-3 text-sm font-medium text-white group-hover:bg-black/80">{L.start} →</span>
+		<span class="flex max-w-2xl flex-col gap-1"><span class="text-[24px] font-semibold tracking-tight"><span class="inline-flex translate-y-[2px]"><Icon name="rocket" size={15} /></span> {L.start}</span><span class="text-[15px] text-black/70">{L.startSub}</span></span>
+		<span class="rounded-full bg-black px-6 py-3 text-sm font-medium text-white group-hover:bg-black/80">{L.start}</span>
 	</a>
 	<p class="text-xs text-muted">{L.note}</p>
 </div>

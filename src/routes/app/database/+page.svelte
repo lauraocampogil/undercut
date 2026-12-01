@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BreakdownTabs from '#lib/components/BreakdownTabs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { isSmall } from '#lib/size.ts';
 	import { goto } from '$app/navigation';
@@ -13,14 +14,14 @@
 
 	let q = $state('');
 	let cat = $state('');
-	let size = $state<'' | 'indie' | 'big'>('indie');
+	let size = $state<'' | 'indie' | 'big'>('');
 	let chip = $state('');
 	let niche = $state('');
 	const X = $derived(
 		{
-			en: { title: 'Case studies', intro: 'Real apps, from tiny indie apps to the big ones: how much they make when it’s public, how they charge, how they grow, what they run on, and the gap their users leave.', ask: 'Look for an idea in a niche', askPh: 'e.g. “football workout app”, “calorie counter for students”…', askBtn: 'Find the gaps', try: 'Try', chips: [['founder', '✓ Told by the founder'], ['money', 'In the Top Grossing'], ['tiktok', 'Grow with TikTok'], ['seo', 'Grow with a blog / SEO'], ['stripe', 'Use Stripe or RevenueCat'], ['paid', 'Paid apps']], told: 'founder', grows: 'Where it markets itself', more: (n: number) => `${n} more case studies in the full plan`, charges: 'Charges', paid: 'Paid', iap: 'In-app', free: 'Free', launch: 'Have an app? Tell your story and get a free case study', launchBtn: 'Launch your app', apps: 'apps', founders: 'told by their founder' },
-			fr: { title: 'Études de cas', intro: 'De vraies apps, des petites apps indie aux grandes : ce qu’elles gagnent quand c’est public, comment elles font payer, comment elles grandissent, leurs outils, et le trou que leurs utilisateurs laissent.', ask: 'Chercher une idée dans une niche', askPh: 'ex. « app d’entraînement de foot », « compteur de calories pour étudiants »…', askBtn: 'Trouver les trous', try: 'Essayez', chips: [['founder', '✓ Raconté par le fondateur'], ['money', 'Dans le Top Grossing'], ['tiktok', 'Grandissent avec TikTok'], ['seo', 'Grandissent avec un blog / SEO'], ['stripe', 'Utilisent Stripe ou RevenueCat'], ['paid', 'Apps payantes']], told: 'fondateur', grows: 'Où elle fait son marketing', more: (n: number) => `${n} études de cas de plus dans l’offre complète`, charges: 'Fait payer', paid: 'Payante', iap: 'Intégré', free: 'Gratuite', launch: 'Vous avez une app ? Racontez votre histoire et obtenez une étude gratuite', launchBtn: 'Lancer votre app', apps: 'apps', founders: 'racontées par leur fondateur' },
-			es: { title: 'Case studies', intro: 'Apps reales, desde apps indie pequeñas hasta las grandes: cuánto ganan cuando es público, cómo cobran, cómo crecen, con qué están hechas y el hueco que dejan a sus usuarios.', ask: 'Busca una idea en un nicho', askPh: 'ej. “app de fútbol de workout”, “contador de calorías para estudiantes”…', askBtn: 'Encontrar los huecos', try: 'Prueba', chips: [['founder', '✓ Contado por el founder'], ['money', 'En el Top Grossing'], ['tiktok', 'Crecen con TikTok'], ['seo', 'Crecen con blog / SEO'], ['stripe', 'Usan Stripe o RevenueCat'], ['paid', 'Apps de pago']], told: 'founder', grows: 'Dónde hace marketing', more: (n: number) => `${n} case studies más en el plan completo`, charges: 'Cobra', paid: 'De pago', iap: 'In-app', free: 'Gratis', launch: '¿Tienes una app? Cuenta tu historia y consigue un case study gratis', launchBtn: 'Lanza tu app', apps: 'apps', founders: 'contadas por su founder' }
+			en: { title: 'Case studies', intro: 'Apps, from tiny indie apps to the big ones: how much they make when it’s public, how they charge, how they grow, what they run on, and the gap their users leave.', ask: 'Look for an idea in a niche', askPh: 'e.g. “football workout app”, “calorie counter for students”…', askBtn: 'Find the gaps', try: 'Try', chips: [['founder', '✓ Told by the founder'], ['money', 'In the Top Grossing'], ['tiktok', 'Grow with TikTok'], ['seo', 'Grow with a blog / SEO'], ['stripe', 'Use Stripe or RevenueCat'], ['paid', 'Paid apps']], told: 'founder', grows: 'Where it markets itself', more: (n: number) => `${n} more case studies in the full plan`, charges: 'Charges', paid: 'Paid', iap: 'In-app', free: 'Free', launch: 'Have an app? Tell your story and get a free case study', launchBtn: 'Launch your app', apps: 'apps', founders: 'told by their founder' },
+			fr: { title: 'Études de cas', intro: 'Des apps, des petites apps indie aux grandes : ce qu’elles gagnent quand c’est public, comment elles font payer, comment elles grandissent, leurs outils, et le trou que leurs utilisateurs laissent.', ask: 'Chercher une idée dans une niche', askPh: 'ex. « app d’entraînement de foot », « compteur de calories pour étudiants »…', askBtn: 'Trouver les trous', try: 'Essayez', chips: [['founder', '✓ Raconté par le fondateur'], ['money', 'Dans le Top Grossing'], ['tiktok', 'Grandissent avec TikTok'], ['seo', 'Grandissent avec un blog / SEO'], ['stripe', 'Utilisent Stripe ou RevenueCat'], ['paid', 'Apps payantes']], told: 'fondateur', grows: 'Où elle fait son marketing', more: (n: number) => `${n} études de cas de plus dans l’offre complète`, charges: 'Fait payer', paid: 'Payante', iap: 'Intégré', free: 'Gratuite', launch: 'Vous avez une app ? Racontez votre histoire et obtenez une étude gratuite', launchBtn: 'Lancer votre app', apps: 'apps', founders: 'racontées par leur fondateur' },
+			es: { title: 'Case studies', intro: 'Apps, desde apps indie pequeñas hasta las grandes: cuánto ganan cuando es público, cómo cobran, cómo crecen, con qué están hechas y el hueco que dejan a sus usuarios.', ask: 'Busca una idea en un nicho', askPh: 'ej. “app de fútbol de workout”, “contador de calorías para estudiantes”…', askBtn: 'Encontrar los huecos', try: 'Prueba', chips: [['founder', '✓ Contado por el founder'], ['money', 'En el Top Grossing'], ['tiktok', 'Crecen con TikTok'], ['seo', 'Crecen con blog / SEO'], ['stripe', 'Usan Stripe o RevenueCat'], ['paid', 'Apps de pago']], told: 'founder', grows: 'Dónde hace marketing', more: (n: number) => `${n} case studies más en el plan completo`, charges: 'Cobra', paid: 'De pago', iap: 'In-app', free: 'Gratis', launch: '¿Tienes una app? Cuenta tu historia y consigue un case study gratis', launchBtn: 'Lanza tu app', apps: 'apps', founders: 'contadas por su founder' }
 		}[(data.lang as 'en' | 'fr' | 'es') ?? 'en']
 	);
 	const chipOk = (r: Row) =>
@@ -91,10 +92,11 @@
 {/snippet}
 
 <div class="flex flex-col gap-8">
+	<BreakdownTabs lang={data.lang} total={data.rows.length} />
 	<header class="flex flex-col gap-3">
 		<h1 class="text-[40px] leading-tight font-semibold tracking-tight">{X.title}</h1>
 		<p class="max-w-3xl text-[17px] leading-relaxed text-ink-2">{X.intro}</p>
-		<p class="text-sm text-muted"><b class="font-medium text-ink">{data.stats.products}</b> {X.apps}{#if data.rows.some((r) => r.founder)} · <b class="font-medium text-ink">{data.rows.filter((r) => r.founder).length}</b> {X.founders}{/if}</p>
+		<p class="text-sm text-muted">{#if data.rows.filter((r) => !r.locked).length < data.stats.products}<b class="font-medium text-ink">{data.rows.filter((r) => !r.locked).length}</b> {({ en: 'of', fr: 'sur', es: 'de' } as const)[(data.lang as 'en' | 'fr' | 'es') ?? 'en']} {/if}<b class="font-medium text-ink">{data.stats.products}</b> {X.apps}{#if data.rows.some((r) => r.founder)} · <b class="font-medium text-ink">{data.rows.filter((r) => r.founder).length}</b> {X.founders}{/if}</p>
 	</header>
 
 	<div class="flex flex-wrap items-center gap-2 text-sm">
@@ -164,7 +166,7 @@
 							<td class="px-4 py-3"><span class="block font-medium">{r.bd?.installs ?? '—'}</span><span class="text-xs text-muted">{ratingsOf(r) ? `${fmt(ratingsOf(r))} ★` : ''}</span></td>
 							<td class="px-4 py-3">{#if r.bd?.grossing}<span class="block font-medium">#{r.bd.grossing}</span><span class="block truncate text-xs text-muted">{r.bd.grossingGenre}</span>{:else}<span class="text-muted">—</span>{/if}</td>
 							<td class="px-4 py-3 text-xs">{r.bd?.model === 'paid' ? X.paid : r.bd?.model === 'iap' ? X.iap : r.bd?.model === 'free' ? X.free : '—'}</td>
-							<td class="px-4 py-3 text-right"><a href="/app/p/{r.slug}" class="text-xs font-medium text-[#1a56db]" onclick={(e) => e.stopPropagation()}>{D.open} →</a></td>
+							<td class="px-4 py-3 text-right"><a href="/app/p/{r.slug}" class="text-xs font-medium text-[#1a56db]" onclick={(e) => e.stopPropagation()}>{D.open}</a></td>
 						</tr>
 					{/if}
 				{:else}

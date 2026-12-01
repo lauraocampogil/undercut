@@ -42,6 +42,17 @@ export async function setMyApp(input: string): Promise<MyApp | null> {
 	}
 	return me;
 }
+/** Set the account's app from one of its verified apps (already in Undercut). */
+export async function setMyAppFromSlug(slug: string): Promise<MyApp | null> {
+	const row = await getProduct(slug).catch(() => null);
+	const app = row?.analysis?.main?.app;
+	if (!app) return null;
+	const me: MyApp = { slug, name: app.name, icon: app.icon, genre: app.genre, input: slug, at: new Date().toISOString() };
+	writeData('my-app.json', me);
+	writeData('my-plan.json', null);
+	writeData('my-week.json', null);
+	return me;
+}
 export const isReading = (slug: string) => reading.has(slug);
 export const clearMyApp = () => (writeData('my-app.json', null), writeData('my-plan.json', null), writeData('my-week.json', null));
 

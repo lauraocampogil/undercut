@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BreakdownTabs from '#lib/components/BreakdownTabs.svelte';
 	let { data } = $props();
 	const L = $derived(
 		{
@@ -22,6 +23,7 @@
 <svelte:head><title>{L.title} · Undercut</title></svelte:head>
 
 <section class="flex flex-col gap-10">
+	<BreakdownTabs lang={data.lang} total={data.total} />
 	<header class="flex flex-wrap items-end justify-between gap-4">
 		<div class="flex flex-col gap-2">
 			<h1 class="text-[40px] leading-tight font-semibold tracking-tight">{L.title}</h1>
@@ -43,7 +45,7 @@
 						{#if top.installs}<span class="flex flex-col rounded-2xl bg-white/[0.08] px-4 py-2.5"><span class="text-[11px] text-white/50">{L.downloadsT}</span><span class="text-lg font-semibold">{top.installs}</span></span>{/if}
 					</div>
 				{/if}
-				<span class="mt-2 self-start rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black group-hover:bg-[#ffd76a]">{L.read} →</span>
+				<span class="mt-2 self-start rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black group-hover:bg-[#ffd76a]">{L.read}</span>
 			</div>
 			{#if top.icon}<img src={top.icon} alt="" class="size-28 self-start rounded-[28px] border border-white/10 sm:size-36" />{/if}
 		</a>
@@ -80,5 +82,4 @@
 		</section>
 	{/if}
 
-	<a href="/app/database" class="self-start text-sm text-ink-2 underline hover:text-ink">{L.cases(data.total)} →</a>
 </section>

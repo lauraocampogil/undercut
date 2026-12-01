@@ -4,6 +4,32 @@
 // Stored as small shared documents: the list (`launches`) and one document of comments per launch (`lc-<slug>`).
 // Writes go one after another (a simple queue), so two votes at the same moment never overwrite each other.
 import { cardsOf, readMeta, writeMeta } from './public.ts';
+import { getAccount, getBilling, loadWorkspace } from './store.ts';
+import { inWorkspace } from './context.ts';
+import { isAdmin } from './beta.ts';
+import { dbOn } from './db.ts';
+
+// Launching is free (the case study and the story). The weekly ranking, the votes, the feedback and the launch kit
+// are for members: only a member's launch goes into the ranking.
+const memo = new Map<string, { at: number; v: boolean }>();
+export async function isMemberWs(ws: string | null | undefined): Promise<boolean> {
+	if (!ws) return false;
+	if (!dbOn()) return true;
+	const hit = memo.get(ws);
+	if (hit && Date.now() - hit.at < 5 * 60_000) return hit.v;
+	let v = false;
+	try {
+		await loadWorkspace(ws);
+		v = await inWorkspace(ws, () => {
+			const a = getAccount();
+			return getBilling().plan !== 'trial' || Boolean(a.beta) || Boolean(a.freeUntil && Date.now() < Date.parse(a.freeUntil)) || isAdmin(a.email);
+		});
+	} catch {
+		v = false;
+	}
+	memo.set(ws, { at: Date.now(), v });
+	return v;
+}
 
 type Launch = { slug: string; at: string; day?: string; votes: string[]; ws?: string };
 export type Comment = { id: string; at: string; by: string; name: string; text: string; reply?: { at: string; text: string } };
@@ -88,10 +114,12 @@ export async function launches(voter: string | null, lang: string) {
 	const list = await all();
 	const cards = new Map((await cardsOf(list.map((l) => l.slug)).catch(() => [])).map((c) => [c.slug, c]));
 	const counts = await Promise.all(list.map((l) => commentsOf(l.slug).then((c) => c.length)));
+	const members = new Map(await Promise.all([...new Set(list.map((l) => l.ws ?? cards.get(l.slug)?.story?.ws ?? ''))].map(async (ws) => [ws, await isMemberWs(ws)] as const)));
 	const rows = list
 		.map((l, k): LaunchRow | null => {
 			const p = cards.get(l.slug);
 			if (!p?.story) return null;
+			if (!members.get(l.ws ?? p.story.ws ?? '')) return null; // a free launch has its case study, not a place in the ranking
 			const w = p.story.written?.[lang as 'en' | 'fr' | 'es'] ?? p.story.written?.en;
 			return { slug: l.slug, at: l.at, day: dayOf(l), live: live(l), votes: l.votes.length, mine: Boolean(voter && l.votes.includes(voter)), rank: null, name: p.app.name, icon: p.app.icon, genre: p.app.genre, headline: w?.headline ?? p.app.genre, founder: p.story.name, installs: p.traction?.installs ?? null, revenue: p.story.revenue || null, comments: counts[k], ws: l.ws ?? p.story.ws ?? null };
 		})
@@ -109,9 +137,10 @@ export async function launchOf(slug: string, voter: string | null) {
 	const list = await all();
 	const l = list.find((x) => x.slug === slug);
 	if (!l) return null;
+	const member = await isMemberWs(l.ws);
 	const week = list.filter((x) => live(x) && Date.now() - Date.parse(`${dayOf(x)}T00:00:00Z`) < WEEK).sort((x, y) => y.votes.length - x.votes.length || dayOf(y).localeCompare(dayOf(x)));
 	const i = week.findIndex((x) => x.slug === slug);
-	return { day: dayOf(l), live: live(l), votes: l.votes.length, mine: Boolean(voter && l.votes.includes(voter)), rank: i >= 0 ? i + 1 : null, ws: l.ws ?? null };
+	return { day: dayOf(l), live: live(l), votes: l.votes.length, mine: Boolean(voter && l.votes.includes(voter)), rank: member && i >= 0 ? i + 1 : null, ws: l.ws ?? null, member };
 }
 /** Kept for older callers. */
 export const placeThisWeek = async (slug: string) => {

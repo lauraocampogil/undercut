@@ -23,6 +23,11 @@ function observe(node: Element, cb: () => void) {
 
 /** Fade/slide in when scrolled into view. Children with [data-stagger] get staggered delays. */
 export function reveal(node: HTMLElement, opts: { delay?: number } = {}) {
+	// off: content that slides in on scroll reads as "made by AI" and slows the page down; everything shows at once
+	void node;
+	void opts;
+	return { destroy() {} };
+	// eslint-disable-next-line no-unreachable
 	node.classList.add('reveal');
 	if (opts.delay) node.style.setProperty('--d', `${opts.delay}ms`);
 	node.querySelectorAll<HTMLElement>('[data-stagger]').forEach((c, i) => c.style.setProperty('--d', `${(opts.delay ?? 0) + i * 80}ms`));

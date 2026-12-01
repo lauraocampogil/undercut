@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	// Any error (a page that doesn't exist, a server problem): a clear message and a way back, never a bare "Internal Error".
 	import { page } from '$app/state';
 	const lang = $derived((['en', 'fr', 'es'].includes(page.data?.lang) ? page.data.lang : 'es') as 'en' | 'fr' | 'es');
@@ -17,7 +18,7 @@
 
 <div class="grid min-h-[70dvh] place-items-center px-5">
 	<div class="flex max-w-md flex-col items-center gap-4 text-center">
-		<span class="grid size-16 place-items-center rounded-[20px] bg-[#fff1c2] text-3xl">{nf ? '🔎' : '⚠️'}</span>
+		<span class="grid size-16 place-items-center rounded-[20px] bg-[#fff1c2] text-[#8a6100]"><Icon name={nf ? 'search' : 'flag'} size={28} /></span>
 		<h1 class="text-[28px] leading-tight font-semibold tracking-tight">{nf ? T.nf : T.err}</h1>
 		<p class="text-ink-2">{nf ? T.nfSub : T.errSub}</p>
 		<a href={inApp ? '/app/breakdowns' : '/'} class="btn btn-primary mt-2">{T.back}</a>

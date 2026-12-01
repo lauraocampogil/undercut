@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	// "Start this idea": a launch plan from the real market, in the case study's visual language.
 	import SectionHead from '#lib/components/SectionHead.svelte';
 	import { TONE } from '#lib/tones.ts';
@@ -81,7 +82,7 @@
 		{:else}
 			<!-- hero -->
 			<header class="flex flex-col gap-4 rounded-[28px] bg-ink p-6 text-white sm:p-10">
-				<span class="self-start rounded-full bg-[#ffd76a] px-2.5 py-1 text-xs font-semibold text-black">🚀 {T.title}</span>
+				<span class="self-start rounded-full bg-[#ffd76a] px-2.5 py-1 text-xs font-semibold text-black"><span class="inline-flex translate-y-[2px]"><Icon name="rocket" size={15} /></span> {T.title}</span>
 				<h1 class="max-w-3xl text-[30px] leading-[1.12] font-semibold tracking-tight sm:text-[42px]">{plan.title}</h1>
 				<p class="max-w-2xl text-[17px] leading-relaxed text-white/75">{plan.pitch}</p>
 				{#if plan.names.length}
@@ -90,7 +91,7 @@
 			</header>
 
 			<!-- first version -->
-			<section class="card flex flex-col gap-5 border-t-4 p-6 sm:p-8" style="border-top-color:{TONE.build.bar}">
+			<section class="card flex flex-col gap-5 p-6 sm:p-8">
 				<SectionHead tone="build" eyebrow={T.sec.build} title={T.buildT} sub={T.buildSub} />
 				<!-- 1, 2, 3 down the left column, then 4, 5, 6 on the right -->
 				<ol class="grid gap-3 sm:grid-flow-col sm:grid-cols-2 sm:[grid-template-rows:repeat(var(--rows),auto)]" style="--rows:{Math.ceil(plan.mvp.length / 2)}">
@@ -109,7 +110,7 @@
 			<!-- market + pricing -->
 			<div class="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
 				{#if plan.market.length}
-					<section class="card flex flex-col gap-5 border-t-4 p-6" style="border-top-color:{TONE.market.bar}">
+					<section class="card flex flex-col gap-5 p-6">
 						<SectionHead tone="market" eyebrow={T.sec.market} title={T.marketT} />
 						<div class="grid gap-3 sm:grid-cols-2">
 							{#each plan.market as m}
@@ -122,7 +123,7 @@
 						</div>
 					</section>
 				{/if}
-				<section class="card flex flex-col gap-4 border-t-4 p-6" style="border-top-color:{TONE.money.bar}">
+				<section class="card flex flex-col gap-4 p-6">
 					<SectionHead tone="money" eyebrow={T.sec.pricing} title={T.pricingT} />
 					{#each plan.pricing as p, i}
 						<div class="rounded-2xl p-4 {i === plan.pricing.length - 1 ? 'bg-ink text-white' : 'bg-tile'}">
@@ -134,7 +135,7 @@
 			</div>
 
 			<!-- first users -->
-			<section class="card flex flex-col gap-5 border-t-4 p-6 sm:p-8" style="border-top-color:{TONE.users.bar}">
+			<section class="card flex flex-col gap-5 p-6 sm:p-8">
 				<SectionHead tone="users" eyebrow={T.sec.users} title={T.usersT} />
 				<div class="grid gap-3 sm:grid-cols-2">
 					{#each plan.firstUsers as u, i}
@@ -149,7 +150,7 @@
 			<!-- the week: 3 phases, tick each day -->
 			{#if plan.week.length}
 				{@const n = done.filter(Boolean).length}
-				<section class="card flex flex-col gap-5 border-t-4 p-6 sm:p-8" style="border-top-color:{TONE.week.bar}">
+				<section class="card flex flex-col gap-5 p-6 sm:p-8">
 					<div class="flex flex-wrap items-end justify-between gap-3">
 						<SectionHead tone="week" eyebrow={T.sec.week} title={T.weekT} sub={T.weekSub} />
 						<span class="text-sm font-medium">{T.done(n)}</span>
@@ -171,7 +172,7 @@
 			{/if}
 
 			<!-- prompts: copy and paste, like in the case study -->
-			<section class="card flex flex-col gap-5 border-t-4 p-6 sm:p-8" style="border-top-color:{TONE.apply.bar}">
+			<section class="card flex flex-col gap-5 p-6 sm:p-8">
 				<SectionHead tone="apply" eyebrow={T.sec.apply} sub={T.prompts} />
 				<div class="grid gap-3 md:grid-cols-3">
 					{#each prompts(plan) as p}
