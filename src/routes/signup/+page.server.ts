@@ -12,19 +12,38 @@ import { markJoined, rowByCode } from '#lib/server/beta.ts';
 import { tierOfRow, langOfRow } from '#lib/server/beta-invite.ts';
 import { welcomeSubject, unsubscribeLink } from '#lib/server/mails.ts';
 
+/** Real apps for the moving wall on the right: the leaders of the App Store's Top Grossing charts (from Markets). */
+async function wallApps(): Promise<{ name: string; icon: string }[]> {
+	try {
+		const { markets } = await import('#lib/server/markets.ts');
+		const m = await Promise.race([markets('na'), new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
+		if (!m) return [];
+		const seen = new Set<string>();
+		return Object.values(m.apps)
+			.filter((a) => a.icon && a.rank <= 5)
+			.sort((a, b) => a.rank - b.rank)
+			.filter((a) => (seen.has(a.name) ? false : (seen.add(a.name), true)))
+			.slice(0, 36)
+			.map((a) => ({ name: a.name.split(/[:\-–|]/)[0].trim(), icon: a.icon }));
+	} catch {
+		return [];
+	}
+}
+
 export const load = async ({ url, locals }) => {
 	if (locals.user && locals.ws) redirect(303, '/app');
 	if (env.WAITLIST === 'on' && !url.searchParams.get('code')) redirect(303, '/waitlist');
+	const apps = await wallApps();
 	// Multi-agency mode: open sign-up. A beta invitation code only pre-fills the form.
 	if (dbOn()) {
 		const code = url.searchParams.get('code') ?? '';
 		const row = code ? await rowByCode(code) : null;
 		if (row?.status === 'joined') redirect(303, '/login');
-		return { plan: 'free', google: googleConfigured(), code: row ? code : '', beta: false, prefill: row ? { name: row.name, email: row.email, agency: row.agency } : null, next: url.searchParams.get('next') ?? '' };
+		return { apps, plan: 'free', google: googleConfigured(), code: row ? code : '', beta: false, prefill: row ? { name: row.name, email: row.email, agency: row.agency } : null, next: url.searchParams.get('next') ?? '' };
 	}
 	// Local mode: one workspace per install — once protected, new visitors log in instead.
 	if (authEnabled()) redirect(303, locals.user ? '/app' : '/login');
-	return { plan: 'free', google: googleConfigured(), code: '', beta: false, prefill: null, next: url.searchParams.get('next') ?? '' };
+	return { apps, plan: 'free', google: googleConfigured(), code: '', beta: false, prefill: null, next: url.searchParams.get('next') ?? '' };
 };
 
 export const actions = {

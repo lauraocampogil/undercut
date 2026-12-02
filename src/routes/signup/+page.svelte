@@ -2,6 +2,8 @@
 	import Logo from '#lib/components/Logo.svelte';
 	import GoogleButton from '#lib/components/GoogleButton.svelte';
 	let { data, form } = $props();
+	// three rows of real apps that scroll forever (each row repeated twice so the loop has no seam)
+	const rows = $derived([0, 1, 2].map((r) => data.apps.filter((_, i) => i % 3 === r)).filter((r) => r.length));
 </script>
 
 <svelte:head><title>Start free · Undercut</title></svelte:head>
@@ -38,6 +40,20 @@
 		</div>
 	</div>
 	<div class="relative m-3 hidden overflow-hidden rounded-3xl border border-line bg-white p-10 lg:flex lg:flex-col lg:justify-end">
+		{#if rows.length}
+			<div class="wall pointer-events-none absolute inset-x-0 top-10 flex flex-col gap-4" aria-hidden="true">
+				{#each rows as row, r}
+					<div class="flex w-max gap-4 marquee {r % 2 ? 'reverse' : ''}" style="animation-duration:{48 + r * 10}s">
+						{#each [...row, ...row] as a}
+							<div class="flex shrink-0 items-center gap-3 rounded-2xl border border-line bg-paper/60 py-2.5 pr-5 pl-2.5">
+								<img src={a.icon} alt="" width="44" height="44" class="size-11 rounded-xl" loading="lazy" />
+								<span class="text-sm font-medium whitespace-nowrap text-ink-2">{a.name}</span>
+							</div>
+						{/each}
+					</div>
+				{/each}
+			</div>
+		{/if}
 		<p class="relative text-[40px] leading-tight font-medium tracking-tight">See what users hate.<br />For any product.</p>
 		<ul class="relative mt-8 space-y-2 text-sm text-ink-2">
 			<li>Reviews from the App Store, Google Play, Hacker News and GitHub</li>
@@ -47,3 +63,18 @@
 		</ul>
 	</div>
 </div>
+
+<style>
+	.wall {
+		-webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, #000 70%, transparent);
+		mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+	}
+	.reverse {
+		animation-direction: reverse;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.wall :global(.marquee) {
+			animation: none;
+		}
+	}
+</style>
