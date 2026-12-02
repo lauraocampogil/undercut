@@ -19,6 +19,8 @@ async function runEmails(base: string) {
 	if (dev) return;
 	const { sendMarketEmail } = await import('./marketing.ts');
 	await sendMarketEmail().catch((e) => console.warn('[market email]', (e as Error).message));
+	// the social posts (Instagram, TikTok, X through Postiz): market on Mondays 10:00, idea 12:00, new breakdown 18:00
+	await import('./social.ts').then((m) => m.runSocial()).catch((e) => console.warn('[social]', (e as Error).message));
 	if (!dbOn()) return runFor(base);
 	for (const ws of await allWorkspaces()) {
 		try {

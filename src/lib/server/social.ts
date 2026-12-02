@@ -1,0 +1,287 @@
+// Social media on autopilot: Undercut turns its own content into posts and publishes them through Laura's Postiz
+// (self-hosted on Coolify) on Instagram, TikTok and X, in English.
+//  · each new breakdown (every 3 days): a carousel + an X thread
+//  · the idea of the day (12:00 Brussels): a 3-slide carousel
+//  · the market (Mondays 10:00 Brussels): a carousel of the App Store's week
+// Slides are HTML pages photographed by the server's Chromium (already in the Docker image): no new package, no AI.
+// Every figure comes from Undercut's data; revenue figures that are estimates say so.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromePath, CHROME_ARGS, inChromeQueue } from './chrome.ts';
+import { readMeta, writeMeta, cardsOf } from './public.ts';
+import { brussels } from './marketing.ts';
+import { siteUrl } from './mails.ts';
+
+const env = process.env; // read at run time: Coolify's variables, no rebuild needed
+
+// ── Postiz public API ──────────────────────────────────────────────────────────────────────────────────────────
+// POSTIZ_API_URL = Postiz's backend URL (the NEXT_PUBLIC_BACKEND_URL of your Postiz, e.g. https://postiz.example.com/api)
+// POSTIZ_API_KEY = Postiz › Settings › Developers › Public API
+const base = () => {
+	const u = (env.POSTIZ_API_URL ?? '').trim().replace(/\/+$/, '');
+	return !u ? '' : /\/public\/v1$/.test(u) ? u : `${u}/public/v1`;
+};
+export const socialReady = () => Boolean(base() && env.POSTIZ_API_KEY && env.SOCIAL !== 'off');
+
+async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+	const res = await fetch(`${base()}${path}`, { ...init, headers: { Authorization: env.POSTIZ_API_KEY ?? '', ...(init.body instanceof FormData ? {} : { 'content-type': 'application/json' }), ...(init.headers ?? {}) }, signal: AbortSignal.timeout(60_000) });
+	if (!res.ok) throw new Error(`Postiz ${path} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+	return (await res.json()) as T;
+}
+
+type Channel = { id: string; kind: 'x' | 'instagram' | 'tiktok'; type: string; name: string };
+type RawIntegration = { id: string; name?: string; profile?: string; identifier?: string; providerIdentifier?: string; disabled?: boolean };
+
+/** The channels connected in Postiz that Undercut posts to (X, Instagram, TikTok). */
+export async function channels(): Promise<Channel[]> {
+	const list = await api<RawIntegration[] | { integrations: RawIntegration[] }>('/integrations');
+	const rows = Array.isArray(list) ? list : (list.integrations ?? []);
+	const out: Channel[] = [];
+	// This Postiz also holds Laura's other projects (GoodPush, Unix…): only Undercut's own channels, never the others.
+	// POSTIZ_CHANNELS = channel ids (comma-separated) to pin them; otherwise the channels named or handled "undercut".
+	const pinned = (env.POSTIZ_CHANNELS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+	const ours = (r: RawIntegration) => (pinned.length ? pinned.includes(r.id) : /undercut/i.test(`${r.name ?? ''} ${r.profile ?? ''}`));
+	for (const r of rows) {
+		if (r.disabled || !ours(r)) continue;
+		const type = r.identifier ?? r.providerIdentifier ?? '';
+		const kind = type === 'x' ? 'x' : type.startsWith('instagram') ? 'instagram' : type === 'tiktok' ? 'tiktok' : null;
+		if (kind) out.push({ id: r.id, kind, type, name: r.name ?? type });
+	}
+	return out;
+}
+
+// TikTok: until TikTok audits the Postiz app, a direct post is forced private. So by default posts go to the TikTok
+// app's inbox (UPLOAD): Laura opens TikTok and taps Post within 24 h. After the audit, TIKTOK_DIRECT=1 publishes directly.
+type Img = { id: string; path: string };
+async function upload(jpg: Buffer, name: string): Promise<Img> {
+	const fd = new FormData();
+	fd.append('file', new Blob([new Uint8Array(jpg)], { type: 'image/jpeg' }), name);
+	const r = await api<{ id: string; path: string }>('/upload', { method: 'POST', body: fd });
+	return { id: r.id, path: r.path };
+}
+
+export type Post = { key: string; title: string; caption: string; thread: string[]; slides: string[] };
+
+/** Photographs the slides, uploads them and publishes the post now on every connected channel (one API call). */
+export async function publish(post: Post) {
+	const chans = await channels();
+	if (!chans.length) throw new Error('No Instagram, TikTok or X channel is connected in Postiz.');
+	const jpgs = await render(post.slides);
+	const imgs: Img[] = [];
+	for (const [i, j] of jpgs.entries()) imgs.push(await upload(j, `${post.key}-${i + 1}.jpg`));
+	const posts = chans.map((c) => {
+		if (c.kind === 'x')
+			return { integration: { id: c.id }, value: post.thread.map((t, i) => ({ content: t, image: i === 0 ? imgs.slice(0, 4) : [] })), settings: { __type: 'x', who_can_reply_post: 'everyone' } };
+		if (c.kind === 'instagram') return { integration: { id: c.id }, value: [{ content: post.caption, image: imgs.slice(0, 10) }], settings: { __type: c.type, post_type: 'post', collaborators: [] } };
+		return {
+			integration: { id: c.id },
+			value: [{ content: post.caption, image: imgs.slice(0, 35) }],
+			settings: { __type: 'tiktok', title: cut(post.title, 90), privacy_level: 'PUBLIC_TO_EVERYONE', duet: false, stitch: false, comment: true, autoAddMusic: 'yes', brand_content_toggle: false, brand_organic_toggle: false, content_posting_method: env.TIKTOK_DIRECT === '1' ? 'DIRECT_POST' : 'UPLOAD' }
+		};
+	});
+	await api('/posts', { method: 'POST', body: JSON.stringify({ type: 'now', date: new Date().toISOString(), shortLink: false, tags: [], posts }) });
+	return { channels: chans.map((c) => c.kind), slides: imgs.length };
+}
+
+// ── Slides ─────────────────────────────────────────────────────────────────────────────────────────────────────
+const W = 1080;
+const H = 1350; // 4:5, the format Instagram and TikTok both show full screen in the feed
+
+let fontCss: string | null = null;
+function fonts() {
+	if (fontCss !== null) return fontCss;
+	try {
+		const f = readFileSync(join(process.cwd(), 'node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2')).toString('base64');
+		fontCss = `@font-face{font-family:J;src:url(data:font/woff2;base64,${f}) format('woff2');font-weight:200 800}`;
+	} catch {
+		fontCss = '';
+	}
+	return fontCss;
+}
+
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+export const cut = (s: string, n: number) => {
+	const t = (s ?? '').replace(/\s+/g, ' ').trim();
+	return t.length <= n ? t : `${t.slice(0, n - 1).replace(/[\s,.;:–-]+\S*$/, '')}…`;
+};
+
+/** Whole sentences up to n characters (cut mid-sentence only when the first one alone is too long). */
+export const sentences = (s: string, n: number) => {
+	const parts = (s ?? '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+(?=[A-Z"“(])/); // "$9.99" stays whole
+	let out = '';
+	for (const p of parts) {
+		if ((out + ' ' + p).trim().length > n) break;
+		out = `${out} ${p}`;
+	}
+	return out.trim() || cut(s, n);
+};
+
+/** One slide: the page around the content (paper background, wordmark, page count). */
+function page(inner: string, n: number, of: number, dark = false) {
+	const bg = dark ? '#0d0d0d' : '#ececea';
+	const ink = dark ? '#ffffff' : '#0d0d0d';
+	const muted = dark ? '#9a9ba0' : '#6b6c70';
+	return `<!doctype html><html><head><meta charset="utf-8"><style>${fonts()}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:${W}px;height:${H}px}
+body{background:${bg};color:${ink};font-family:J,'Plus Jakarta Sans',system-ui,sans-serif;padding:88px 84px 72px;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:26px;color:${muted};font-weight:600}
+.mark{color:${ink};font-weight:800;letter-spacing:-.02em;font-size:30px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:34px}
+.foot{display:flex;justify-content:space-between;font-size:24px;color:${muted};font-weight:500}
+.kicker{font-size:30px;font-weight:700;color:${muted}}
+h1{font-size:76px;line-height:1.06;letter-spacing:-.035em;font-weight:800}
+h2{font-size:58px;line-height:1.1;letter-spacing:-.03em;font-weight:800}
+p{font-size:36px;line-height:1.4;font-weight:500}
+.card{background:${dark ? '#1b1b1d' : '#ffffff'};border-radius:28px;padding:38px 42px}
+.row{display:flex;gap:28px;align-items:flex-start}
+.n{flex:none;width:60px;height:60px;border-radius:18px;background:${ink};color:${bg};font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.pt{font-size:35px;line-height:1.36;font-weight:600}
+.chip{display:inline-block;background:#e8f7d4;color:#1e6b2c;border-radius:999px;padding:12px 26px;font-size:30px;font-weight:700}
+.chip.amber{background:#fbf1d9;color:#8a5a12}
+.muted{color:${muted}}
+.icon{width:132px;height:132px;border-radius:30px;border:1px solid rgba(0,0,0,.08)}
+.up{color:#2f9e44}.down{color:#d6453d}
+.big{font-size:96px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.app{display:flex;align-items:center;gap:22px;font-size:34px;font-weight:700}
+.app img{width:72px;height:72px;border-radius:18px}
+</style></head><body>
+<div class="top"><span class="mark">undercut</span><span>${n}/${of}</span></div>
+<div class="body">${inner}</div>
+<div class="foot"><span>getundercut.app</span><span>${n < of ? 'Swipe' : ''}</span></div>
+</body></html>`;
+}
+const deck = (parts: { html: string; dark?: boolean }[]) => parts.map((p, i) => page(p.html, i + 1, parts.length, p.dark));
+const points = (items: string[], max = 170) => items.map((t, i) => `<div class="row"><div class="n">${i + 1}</div><div class="pt">${esc(sentences(t, max))}</div></div>`).join('');
+
+/** Photographs each slide as a JPEG (Instagram and TikTok photo posts take JPEG). */
+export async function render(slides: string[]): Promise<Buffer[]> {
+	const chrome = chromePath();
+	if (!chrome) throw new Error('The slides need Chrome on the server (included in the Docker image).');
+	return inChromeQueue(async () => {
+		const { default: puppeteer } = await import('puppeteer-core');
+		const browser = await puppeteer.launch({ executablePath: chrome, args: CHROME_ARGS });
+		try {
+			const page = await browser.newPage();
+			await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
+			const out: Buffer[] = [];
+			for (const html of slides) {
+				await page.setContent(html, { waitUntil: 'load', timeout: 20_000 }).catch(() => null); // waits for the app icons (from Apple)
+				await page.evaluate(() => document.fonts.ready).catch(() => null);
+				out.push(Buffer.from(await page.screenshot({ type: 'jpeg', quality: 92 })));
+			}
+			return out;
+		} finally {
+			await browser.close().catch(() => null);
+		}
+	});
+}
+
+const TAGS = '#buildinpublic #indiehackers #startupideas #appbusiness #solofounder';
+const LINK = () => siteUrl().replace(/^https?:\/\//, '');
+
+// ── 1. The breakdown ───────────────────────────────────────────────────────────────────────────────────────────
+export async function breakdownPost(): Promise<Post | null> {
+	const { allEpisodes, episodes } = await import('./episodes.ts');
+	const last = (await allEpisodes()).at(-1);
+	if (!last) return null;
+	const c = (await episodes('en')).find((e) => e.n === last.n);
+	if (!c) return null;
+	const r = (await cardsOf([last.slug]).catch(() => []))[0]?.research?.l?.en ?? null;
+	const why = (r?.why ?? []).map((f) => f.text).filter(Boolean).slice(0, 3);
+	const money = (r?.money ?? []).map((f) => f.text).filter(Boolean).slice(0, 3);
+	const chans = (r?.channels ?? []).slice(0, 3);
+	const play = (r?.playbook ?? []).filter(Boolean).slice(0, 3);
+	const thesis = cut(c.thesis || c.summary, 150);
+	const rev = c.revenue ? `${c.revenue}${c.revenueEst ? ' (Undercut estimate)' : ''}` : '';
+
+	const parts: { html: string; dark?: boolean }[] = [
+		{
+			html: `${c.icon ? `<img class="icon" src="${esc(c.icon)}">` : ''}<div class="kicker">Breakdown #${c.n} · ${esc(c.name)}</div><h1>${esc(thesis)}</h1>${rev ? `<div><span class="chip${c.revenueEst ? ' amber' : ''}">${esc(cut(rev, 60))}</span></div>` : ''}`
+		}
+	];
+	if (why.length) parts.push({ html: `<h2>Why it works</h2><div class="card" style="display:flex;flex-direction:column;gap:30px">${points(why)}</div>` });
+	if (money.length || rev) parts.push({ html: `<h2>How it makes money</h2><div class="card" style="display:flex;flex-direction:column;gap:30px">${points(money.length ? money : [rev])}</div>${money.length && rev ? `<div><span class="chip${c.revenueEst ? ' amber' : ''}">Revenue: ${esc(cut(rev, 54))}</span></div>` : ''}` });
+	if (chans.length) parts.push({ html: `<h2>Its marketing</h2>${chans.map((ch) => `<div class="card"><div class="pt" style="font-weight:800;margin-bottom:10px">${esc(ch.channel)}</div><p class="muted" style="font-size:31px">${esc(sentences(ch.what, 150))}</p></div>`).join('')}` });
+	if (play.length) parts.push({ html: `<h2>Steal this</h2><div class="card" style="display:flex;flex-direction:column;gap:30px">${points(play)}</div>` });
+	parts.push({ dark: true, html: `<h1>The full breakdown is free on Undercut.</h1><p class="muted">Its users’ complaints, the gap no one fills and how to apply it to your app.</p><p>${esc(LINK())} · a new one every 3 days</p>` });
+
+	const caption = [`Breakdown #${c.n}: ${c.name}`, '', thesis, ...(why.length ? ['', 'Why it works:', ...why.map((w, i) => `${i + 1}. ${cut(w, 160)}`)] : []), ...(rev ? ['', `Revenue: ${rev}`] : []), '', `Full breakdown free at ${LINK()} (link in bio). A new one every 3 days.`, '', TAGS].join('\n');
+	const thread = [cut(`Breakdown #${c.n}: ${c.name}\n\n${thesis}${rev ? `\n\nRevenue: ${rev}` : ''}`, 275), ...why.map((w, i) => cut(`${i + 1}/ ${w}`, 275)), `Full breakdown (marketing, users’ complaints, the gap no one fills), free: ${siteUrl()}/p/${c.slug}`];
+	return { key: `bd-${c.n}`, title: `${c.name}: why it works`, caption, thread, slides: deck(parts) };
+}
+
+// ── 2. The idea of the day ─────────────────────────────────────────────────────────────────────────────────────
+export async function ideaPost(): Promise<Post | null> {
+	const { ideaIfReady } = await import('./idea-of-day.ts');
+	const d = await ideaIfReady();
+	if (!d) return null;
+	const t = d.copy.en;
+	const s = d.scores;
+	const q = d.quotes.find((x) => x.text.length > 30 && x.text.length < 220) ?? d.quotes[0];
+	const apps = d.apps.slice(0, 4);
+	const parts = [
+		{ html: `<div class="kicker">Startup idea of the day</div><h1>${esc(cut(t.title, 90))}</h1><p class="muted">${esc(cut(t.oneLiner, 150))}</p>` },
+		{
+			html: `<h2>What users write in the reviews</h2><div class="grid"><div class="card"><div class="big">${s.demand.toLocaleString('en')}</div><p class="muted" style="font-size:28px;margin-top:10px">reviews ask for it</p></div><div class="card"><div class="big">${s.failing}/${s.of}</div><p class="muted" style="font-size:28px;margin-top:10px">apps fail at it</p></div></div>${q ? `<div class="card"><p style="font-size:33px">“${esc(cut(q.text, 200))}”</p><p class="muted" style="font-size:26px;margin-top:14px">${'★'.repeat(Math.max(1, Math.min(5, q.stars)))} · ${esc(q.app)}</p></div>` : ''}${apps.length ? `<div style="display:flex;gap:16px">${apps.map((a) => (a.icon ? `<img src="${esc(a.icon)}" style="width:64px;height:64px;border-radius:16px">` : '')).join('')}</div>` : ''}`
+		},
+		{ html: `<h2>Build this first</h2><div class="card" style="display:flex;flex-direction:column;gap:30px">${points(t.build.slice(0, 3), 110)}</div><p class="muted" style="font-size:30px">${esc(sentences(t.whyNow, 160))}</p>` },
+		{ dark: true, html: `<h1>A new idea every day, with the reviews that prove it.</h1><p>${esc(LINK())}</p>` }
+	];
+	const caption = [`Startup idea of the day: ${t.title}`, '', t.oneLiner, '', `${s.demand.toLocaleString('en')} reviews ask for it, and ${s.failing} of ${s.of} apps fail at it.`, '', 'Build first:', ...t.build.slice(0, 3).map((b, i) => `${i + 1}. ${b}`), '', `The full idea and the reviews behind it: ${LINK()} (link in bio)`, '', TAGS].join('\n');
+	const thread = [cut(`Startup idea of the day: ${t.title}\n\n${t.oneLiner}\n\n${s.demand.toLocaleString('en')} reviews ask for it. ${s.failing} of ${s.of} apps fail at it.`, 275), cut(`Build first:\n${t.build.slice(0, 3).map((b, i) => `${i + 1}. ${b}`).join('\n')}`, 275), `The full idea and the reviews behind it: ${siteUrl()}`];
+	return { key: `idea-${d.date}`, title: cut(t.title, 90), caption, thread, slides: deck(parts) };
+}
+
+// ── 3. The market (Mondays) ────────────────────────────────────────────────────────────────────────────────────
+const usd = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : `$${Math.round(n)}`);
+export async function marketPost(): Promise<Post | null> {
+	const { markets, GENRES } = await import('./markets.ts');
+	const m = await markets('na').catch(() => null);
+	if (!m || Date.now() - Date.parse(m.at) > 2 * 864e5) return null; // never old numbers as news
+	const g = (id: string) => GENRES[id]?.en ?? id;
+	const k = (['7', 'max', '1'] as const).find((x) => m.cats.some((c) => c.changes?.[x] != null)) ?? null;
+	const span = k === '7' ? 7 : k === '1' ? 1 : k === 'max' ? (m.spanDays?.max ?? 1) : null;
+	const cats = k ? [...m.cats].filter((c) => c.changes?.[k] != null).sort((a, b) => Math.abs(b.changes![k]!) - Math.abs(a.changes![k]!)).slice(0, 4) : m.cats.slice(0, 4);
+	const rising = (m.movers?.length ? m.movers.map((x) => ({ id: x.id, tag: x.from ? `#${x.from} → #${x.to}` : `new at #${x.to}` })) : (m.young ?? []).map((id) => ({ id, tag: `#${m.apps[id]?.rank}` }))).filter((x) => m.apps[x.id]).slice(0, 4);
+	const niches = m.niches.filter((n) => n.label === 'beatable' && n.count >= 2).slice(0, 3);
+	const when = span === null ? 'this month' : span === 1 ? 'since yesterday' : `in ${span} days`;
+	const ch = (c: (typeof cats)[number]) => (k ? c.changes![k]! : null);
+	const top = cats[0];
+	const pct = (v: number) => `${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toLocaleString('en')}%`;
+	const parts: { html: string; dark?: boolean }[] = [
+		{ html: `<div class="kicker">This week on the App Store · US Top Grossing</div><h1>${top ? `${esc(g(top.genre))}${ch(top) !== null ? ` <span class="${ch(top)! >= 0 ? 'up' : 'down'}">${pct(ch(top)!)}</span>` : ''}` : 'What moved this week'}</h1><p class="muted">${top ? `The biggest move ${when}. ` : ''}Inside: the categories that moved, the apps climbing the charts and the niches with a leader you can beat.</p>` },
+		{ html: `<h2>Categories that moved most ${esc(when)}</h2>${cats.map((c) => { const v = ch(c); return `<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="pt" style="font-weight:800">${esc(g(c.genre))}</span><span class="pt ${v === null ? 'muted' : v >= 0 ? 'up' : 'down'}" style="font-weight:800">${v === null ? `${usd(c.low)}–${usd(c.high)}/mo` : pct(v)}</span></div>`; }).join('')}` }
+	];
+	if (rising.length) parts.push({ html: `<h2>Apps climbing the charts</h2>${rising.map((x) => { const a = m.apps[x.id]; return `<div class="card app">${a.icon ? `<img src="${esc(a.icon)}">` : ''}<span style="flex:1">${esc(cut(a.name, 30))}<br><span class="muted" style="font-size:26px;font-weight:600">${esc(g(a.genre))}</span></span><span class="up">${esc(x.tag)}</span></div>`; }).join('')}` });
+	if (niches.length) parts.push({ html: `<h2>Niches with a beatable leader</h2>${niches.map((n) => `<div class="card"><div class="pt" style="font-weight:800">${esc(n.name.en)}</div><p class="muted" style="font-size:29px;margin-top:6px">${usd(n.low)}–${usd(n.high)} a month · ${n.count} apps${n.why?.rating ? ` · leader rated ${n.why.rating}★` : ''}</p></div>`).join('')}<p class="muted" style="font-size:26px">Revenue figures are Undercut estimates.</p>` });
+	parts.push({ dark: true, html: `<h1>Every continent, every niche, updated daily.</h1><p>${esc(LINK())}</p>` });
+	const caption = [`The App Store this week (US Top Grossing)`, '', ...(cats.length ? [`Moved most ${when}:`, ...cats.map((c) => `· ${g(c.genre)}${ch(c) !== null ? ` ${pct(ch(c)!)}` : ''}`)] : []), ...(rising.length ? ['', 'Climbing:', ...rising.map((x) => `· ${m.apps[x.id].name} ${x.tag}`)] : []), ...(niches.length ? ['', 'Beatable niches:', ...niches.map((n) => `· ${n.name.en} (${usd(n.low)}–${usd(n.high)}/mo, Undercut estimate)`)] : []), '', `Every market, every continent: ${LINK()} (link in bio)`, '', TAGS].join('\n');
+	const thread = [cut(`The App Store this week (US Top Grossing)\n\n${cats.map((c) => `${g(c.genre)}${ch(c) !== null ? ` ${pct(ch(c)!)}` : ''}`).join('\n')}`, 275), ...(rising.length ? [cut(`Climbing:\n${rising.map((x) => `${m.apps[x.id].name} ${x.tag}`).join('\n')}`, 275)] : []), ...(niches.length ? [cut(`Niches with a beatable leader:\n${niches.map((n) => `${n.name.en}: ${usd(n.low)}–${usd(n.high)}/mo (estimate)`).join('\n')}`, 275)] : []), `Every market and niche, by continent: ${siteUrl()}`];
+	return { key: `market-${m.day}`, title: 'The App Store this week', caption, thread, slides: deck(parts) };
+}
+
+// ── The schedule (called every 5 minutes on the live server) ───────────────────────────────────────────────────
+/** Publishes what is due, once each: the market on Mondays from 10:00, the idea from 12:00, a new breakdown from 18:00 (Brussels). */
+export async function runSocial() {
+	if (!socialReady()) return;
+	const b = brussels();
+	const once = async (meta: string, id: string, make: () => Promise<Post | null>) => {
+		if ((await readMeta<string>(meta, '').catch(() => '')) === id) return;
+		const post = await make();
+		if (!post) return;
+		await writeMeta(meta, id); // first, so two runs never post it twice
+		await publish(post).catch(async (e) => {
+			console.warn('[social]', meta, (e as Error).message);
+			await writeMeta(`${meta}-error`, { at: new Date().toISOString(), error: (e as Error).message }).catch(() => null);
+		});
+	};
+	if (b.weekday === 1 && b.hour >= 10) await once('social-market', b.day, marketPost);
+	if (b.hour >= 12) await once('social-idea', b.day, async () => { const p = await ideaPost(); return p?.key === `idea-${new Date().toISOString().slice(0, 10)}` ? p : null; });
+	if (b.hour >= 18) {
+		const { allEpisodes } = await import('./episodes.ts');
+		const last = (await allEpisodes()).at(-1);
+		if (last && Date.now() - Date.parse(last.at) <= 3 * 864e5) await once('social-breakdown', String(last.n), breakdownPost);
+	}
+}

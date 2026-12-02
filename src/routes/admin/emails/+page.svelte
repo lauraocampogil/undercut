@@ -57,7 +57,7 @@
 <div class="mx-auto flex max-w-[1000px] flex-col gap-8 px-5 py-10 sm:px-8">
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<a href="/admin/waitlist" class="text-sm text-muted">← Lista de espera</a>
+			<a href="/admin/waitlist" class="text-sm text-muted">← Lista de espera</a> <a href="/admin/social" class="ml-3 text-sm text-muted underline">Redes sociales</a>
 			<h1 class="mt-2 text-[36px] font-semibold tracking-tight">Email marketing</h1>
 			<p class="text-ink-2">Escribe una vez, en tu idioma: cada persona lo recibe traducido al suyo. Cada email lleva su enlace para darse de baja.</p>
 		</div>
