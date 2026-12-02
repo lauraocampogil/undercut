@@ -182,9 +182,10 @@ const TAGS = '#buildinpublic #indiehackers #startupideas #appbusiness #solofound
 const LINK = () => siteUrl().replace(/^https?:\/\//, '');
 
 // ── 1. The breakdown ───────────────────────────────────────────────────────────────────────────────────────────
-export async function breakdownPost(): Promise<Post | null> {
+export async function breakdownPost(n?: number): Promise<Post | null> {
 	const { allEpisodes, episodes } = await import('./episodes.ts');
-	const last = (await allEpisodes()).at(-1);
+	const all = await allEpisodes();
+	const last = n === undefined ? all.at(-1) : all.find((e) => e.n === n);
 	if (!last) return null;
 	const c = (await episodes('en')).find((e) => e.n === last.n);
 	if (!c) return null;
@@ -262,8 +263,77 @@ export async function marketPost(): Promise<Post | null> {
 	return { key: `market-${m.day}`, title: 'The App Store this week', caption, thread, slides: deck(parts) };
 }
 
+// ── 4. An app climbing the charts (morning, most days) ───────────────────────────────────────────────────────
+async function freshMarket() {
+	const { markets, GENRES } = await import('./markets.ts');
+	const m = await markets('na').catch(() => null);
+	if (!m || Date.now() - Date.parse(m.at) > 2 * 864e5) return null; // never old numbers as news
+	return { m, g: (id: string) => GENRES[id]?.en ?? id };
+}
+export async function risingPost(day: string): Promise<Post | null> {
+	const x = await freshMarket();
+	if (!x) return null;
+	const { m, g } = x;
+	const list = (m.movers ?? []).filter((v) => m.apps[v.id]?.icon);
+	if (!list.length) return null;
+	const pick = list[Number(day.replace(/-/g, '')) % Math.min(list.length, 5)]; // one of the 5 biggest climbs, a different one each day
+	const a = m.apps[pick.id];
+	const move = pick.from ? `#${pick.from} → #${pick.to}` : `new at #${pick.to}`;
+	const niche = m.niches.find((n) => n.key === a.niche);
+	const rev = `${usd(a.low)}–${usd(a.high)} a month`;
+	const parts = [
+		{ html: `<img class="icon" src="${esc(a.icon)}"><div class="kicker">Climbing the App Store · ${esc(g(a.genre))}</div><h1>${esc(cut(a.name, 40))}</h1><div><span class="chip">${esc(move)}</span></div>` },
+		{ html: `<h2>What it makes</h2><div class="card"><div class="big">${esc(rev.split(' a ')[0])}</div><p class="muted" style="font-size:28px;margin-top:10px">a month in the US · Undercut estimate</p></div>${a.rating ? `<div class="card"><p style="font-size:32px"><b>${a.rating}★</b> from ${(a.ratings ?? 0).toLocaleString('en')} ratings</p></div>` : ''}` },
+		...(niche ? [{ html: `<h2>Its niche: ${esc(niche.name.en)}</h2><div class="card"><p style="font-size:32px">${niche.count} apps share ${usd(niche.low)}–${usd(niche.high)} a month.</p>${niche.label === 'beatable' ? '<p class="up" style="font-size:30px;margin-top:12px;font-weight:700">The leader is beatable.</p>' : ''}</div><div style="display:flex;gap:16px">${niche.apps.slice(0, 5).map((id) => (m.apps[id]?.icon ? `<img src="${esc(m.apps[id].icon)}" style="width:72px;height:72px;border-radius:18px">` : '')).join('')}</div>` }] : []),
+		{ dark: true, html: `<h1>Every market, every niche, updated daily.</h1><p>${esc(LINK())}</p>` }
+	];
+	const caption = [`${a.name} is climbing the App Store (${g(a.genre)}): ${move}.`, '', `It makes about ${rev} in the US (Undercut estimate).`, ...(niche ? ['', `Its niche, ${niche.name.en}: ${niche.count} apps, ${usd(niche.low)}–${usd(niche.high)} a month.${niche.label === 'beatable' ? ' The leader is beatable.' : ''}`] : []), '', `Every market and niche: ${LINK()} (link in bio)`, '', TAGS].join('\n');
+	const thread = [cut(`${a.name} is climbing the App Store (${g(a.genre)}): ${move}\n\nAbout ${rev} in the US (Undercut estimate).`, 275), `Every market and niche: ${siteUrl()}`];
+	return { key: `rising-${day}`, title: cut(`${a.name} is climbing`, 90), caption, thread, slides: deck(parts) };
+}
+
+// ── 5. A niche with a beatable leader (morning, the other days) ─────────────────────────────────────────────────
+export async function nichePost(day: string): Promise<Post | null> {
+	const x = await freshMarket();
+	if (!x) return null;
+	const { m, g } = x;
+	const list = m.niches.filter((n) => n.label === 'beatable' && n.count >= 3);
+	if (!list.length) return null;
+	const n = list[Number(day.replace(/-/g, '')) % Math.min(list.length, 10)];
+	const apps = n.apps.map((id) => m.apps[id]).filter(Boolean).slice(0, 4);
+	const parts = [
+		{ html: `<div class="kicker">A niche you could enter · ${esc(g(n.genre))}</div><h1>${esc(n.name.en)}</h1><div><span class="chip">${usd(n.low)}–${usd(n.high)} a month</span></div><p class="muted">Undercut estimate, US App Store</p>` },
+		{ html: `<h2>Who is in it</h2>${apps.map((a) => `<div class="card app">${a.icon ? `<img src="${esc(a.icon)}">` : ''}<span style="flex:1">${esc(cut(a.name, 30))}<br><span class="muted" style="font-size:26px;font-weight:600">${usd(a.low)}–${usd(a.high)}/mo${a.rating ? ` · ${a.rating}★` : ''}</span></span></div>`).join('')}` },
+		{ html: `<h2>Why it is open</h2><div class="card" style="display:flex;flex-direction:column;gap:26px">${points([n.why?.rating ? `The leader is rated ${n.why.rating}★: users want something better.` : 'The leader does not dominate the money.', n.why?.year ? `The leader launched in ${n.why.year}.` : `${n.count} apps share the market.`, 'Read their bad reviews to see what to build.'])}</div>` },
+		{ dark: true, html: `<h1>Find the gap in any niche.</h1><p>${esc(LINK())}</p>` }
+	];
+	const caption = [`A niche you could enter: ${n.name.en} (${g(n.genre)})`, '', `${n.count} apps share ${usd(n.low)}–${usd(n.high)} a month in the US (Undercut estimate).${n.why?.rating ? ` The leader is rated ${n.why.rating}★.` : ''}`, '', `See every niche and its gaps: ${LINK()} (link in bio)`, '', TAGS].join('\n');
+	const thread = [cut(`A niche you could enter: ${n.name.en}\n\n${n.count} apps share ${usd(n.low)}–${usd(n.high)}/month (Undercut estimate).${n.why?.rating ? ` Leader rated ${n.why.rating}★.` : ''}`, 275), `Every niche and its gaps: ${siteUrl()}`];
+	return { key: `niche-${day}`, title: cut(`Niche: ${n.name.en}`, 90), caption, thread, slides: deck(parts) };
+}
+
+/** Evening: the new breakdown when there is one, otherwise an older one (the one shown longest ago). */
+export async function eveningPost(): Promise<Post | null> {
+	const { allEpisodes } = await import('./episodes.ts');
+	const all = await allEpisodes();
+	const last = all.at(-1);
+	if (!last) return null;
+	if (Date.now() - Date.parse(last.at) <= 3 * 864e5 && (await readMeta<string>('social-breakdown', '').catch(() => '')) !== String(last.n)) {
+		await writeMeta('social-breakdown', String(last.n)).catch(() => null);
+		return breakdownPost(last.n);
+	}
+	const shown = await readMeta<Record<string, string>>('social-bd-shown', {}).catch(() => ({}) as Record<string, string>);
+	const older = all.filter((e) => e.n !== last.n || all.length === 1).sort((a, b) => (shown[a.n] ?? '').localeCompare(shown[b.n] ?? '') || a.n - b.n)[0];
+	if (!older) return null;
+	await writeMeta('social-bd-shown', { ...shown, [older.n]: new Date().toISOString() }).catch(() => null);
+	return breakdownPost(older.n);
+}
+
 // ── The schedule (called every 5 minutes on the live server) ───────────────────────────────────────────────────
-/** Publishes what is due, once each: the market on Mondays from 10:00, the idea from 12:00, a new breakdown from 18:00 (Brussels). */
+/** Instagram + TikTok, 3 posts a day (Brussels time), once each:
+ *  09:00 the market (Mondays) or an app climbing the charts / a beatable niche (other days, alternating)
+ *  12:00 the idea of the day
+ *  18:00 the new breakdown, or an older one when there is no new one */
 export async function runSocial() {
 	if (!socialReady()) return;
 	const b = brussels();
@@ -277,11 +347,12 @@ export async function runSocial() {
 			await writeMeta(`${meta}-error`, { at: new Date().toISOString(), error: (e as Error).message }).catch(() => null);
 		});
 	};
-	if (b.weekday === 1 && b.hour >= 10) await once('social-market', b.day, marketPost);
+	if (b.hour >= 9)
+		await once('social-am', b.day, async () => {
+			if (b.weekday === 1) return marketPost();
+			const odd = Number(b.day.slice(-2)) % 2 === 1;
+			return (odd ? await risingPost(b.day) : await nichePost(b.day)) ?? (odd ? await nichePost(b.day) : await risingPost(b.day));
+		});
 	if (b.hour >= 12) await once('social-idea', b.day, async () => { const p = await ideaPost(); return p?.key === `idea-${new Date().toISOString().slice(0, 10)}` ? p : null; });
-	if (b.hour >= 18) {
-		const { allEpisodes } = await import('./episodes.ts');
-		const last = (await allEpisodes()).at(-1);
-		if (last && Date.now() - Date.parse(last.at) <= 3 * 864e5) await once('social-breakdown', String(last.n), breakdownPost);
-	}
+	if (b.hour >= 18) await once('social-pm', b.day, eveningPost);
 }

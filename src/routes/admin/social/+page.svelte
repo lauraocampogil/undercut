@@ -4,9 +4,11 @@
 	import { enhance } from '$app/forms';
 	let { data, form } = $props();
 	const KINDS = [
-		['market', 'Mercado de la semana', 'Lunes a las 10:00'],
-		['idea', 'Idea del día', 'Cada día a las 12:00'],
-		['breakdown', 'Breakdown', 'Cuando sale uno nuevo (cada 3 días), a las 18:00']
+		['rising', 'App que sube', '09:00 (días impares; lunes: mercado)'],
+		['niche', 'Nicho batible', '09:00 (días pares; lunes: mercado)'],
+		['market', 'Mercado de la semana', 'Lunes 09:00'],
+		['idea', 'Idea del día', '12:00 · y el post de X del día'],
+		['breakdown', 'Breakdown', '18:00 (el nuevo, o uno anterior)']
 	] as const;
 	let open = $state<string>('idea');
 	let busy = $state('');
@@ -28,7 +30,7 @@
 	<header class="flex flex-col gap-2">
 		<a href="/admin/emails" class="text-sm text-muted">← Email marketing</a>
 		<h1 class="text-[36px] font-semibold tracking-tight">Redes sociales</h1>
-		<p class="text-ink-2">Undercut publica solo, en inglés, en Instagram y TikTok a través de tu Postiz. X va a mano: copia el hilo y descarga las imágenes. Sin IA: todo sale de los datos de Undercut.</p>
+		<p class="text-ink-2">Undercut publica solo, en inglés, 3 veces al día en Instagram y TikTok (9:00, 12:00 y 18:00) a través de tu Postiz. X, una vez al día y a mano: copia el hilo de la idea del día y descarga sus imágenes. Sin IA: todo sale de los datos de Undercut.</p>
 	</header>
 
 	<section class="card flex flex-wrap items-center gap-3 p-5 text-sm">

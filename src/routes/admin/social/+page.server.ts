@@ -1,11 +1,13 @@
 import { error, fail } from '@sveltejs/kit';
 import { isOwnerAdmin } from '#lib/server/access.ts';
-import { breakdownPost, channels, ideaPost, marketPost, publish, socialReady, type Post } from '#lib/server/social.ts';
+import { breakdownPost, channels, ideaPost, marketPost, nichePost, publish, risingPost, socialReady, type Post } from '#lib/server/social.ts';
+import { brussels } from '#lib/server/marketing.ts';
 import { readMeta } from '#lib/server/public.ts';
 
 // Social media: what Undercut publishes on its own through Postiz (Instagram, TikTok, X), a preview of each post,
 // and a button to publish one now.
-const MAKERS = { breakdown: breakdownPost, idea: ideaPost, market: marketPost } as const;
+const today = () => brussels().day;
+const MAKERS = { rising: () => risingPost(today()), niche: () => nichePost(today()), idea: ideaPost, breakdown: () => breakdownPost(), market: marketPost } as const;
 type Kind = keyof typeof MAKERS;
 
 export const load = async ({ locals }) => {
@@ -15,7 +17,8 @@ export const load = async ({ locals }) => {
 	const posts: Record<string, Post | null> = {};
 	for (const k of Object.keys(MAKERS) as Kind[]) posts[k] = await MAKERS[k]().catch(() => null);
 	const last: Record<string, { done: string; error: { at: string; error: string } | null }> = {};
-	for (const k of Object.keys(MAKERS)) last[k] = { done: await readMeta<string>(`social-${k}`, '').catch(() => ''), error: await readMeta<{ at: string; error: string } | null>(`social-${k}-error`, null).catch(() => null) };
+	const META: Record<string, string> = { rising: 'social-am', niche: 'social-am', market: 'social-am', idea: 'social-idea', breakdown: 'social-pm' };
+	for (const k of Object.keys(MAKERS)) last[k] = { done: await readMeta<string>(META[k], '').catch(() => ''), error: await readMeta<{ at: string; error: string } | null>(`${META[k]}-error`, null).catch(() => null) };
 	return { ready, channels: chans, posts, last };
 };
 
