@@ -33,7 +33,7 @@ export const load = async ({ locals }) => {
 		const err = await readMeta<{ at: string; error: string } | null>(`${s.meta}-error`, null).catch(() => null);
 		const failed = done && err && brussels(new Date(err.at)).day === b.day ? err.error : null;
 		const p = await MAKERS[kind]().catch(() => null);
-		slots.push({ hour: s.hour, kind, name: NAME[kind], status: failed ? 'error' : done ? 'sent' : b.hour >= s.hour ? 'late' : 'waiting', error: failed, post: p ? { ...p, x: forX(p) } : null });
+		slots.push({ hour: s.hour, kind, name: NAME[kind], status: failed ? 'error' : done ? 'sent' : b.hour >= s.hour ? (p ? 'late' : 'none') : 'waiting', error: failed, post: p ? { ...p, x: forX(p) } : null });
 	}
 
 	// the next 6 days: only what each slot will be (the content is made that morning, from that day's data)

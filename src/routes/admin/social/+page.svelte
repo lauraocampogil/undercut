@@ -34,6 +34,7 @@
 		sent: ['Publicado', 'bg-good-bg text-good'],
 		error: ['Ha fallado', 'bg-bad-bg text-bad'],
 		late: ['Sale en unos minutos', 'bg-warn-bg text-warn'],
+		none: ['Hoy no sale', 'bg-tile text-muted'],
 		waiting: ['Programado', 'bg-tile text-ink-2']
 	};
 </script>
@@ -124,7 +125,7 @@
 		<div class="card divide-y divide-line">
 			{#each data.next as d (d.day)}
 				<div class="flex flex-col gap-1 p-4 sm:flex-row sm:gap-6">
-					<span class="w-44 shrink-0 font-medium capitalize">{dayName(d.day, d.weekday)}</span>
+					<span class="w-44 shrink-0 font-medium first-letter:uppercase">{dayName(d.day, d.weekday)}</span>
 					<span class="flex flex-col gap-0.5 text-sm text-ink-2">{#each d.posts as p}<span>{p}</span>{/each}</span>
 				</div>
 			{/each}
