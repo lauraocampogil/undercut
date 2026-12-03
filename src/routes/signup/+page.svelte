@@ -10,7 +10,7 @@
 
 <div class="grid min-h-dvh bg-paper lg:grid-cols-2">
 	<div class="flex flex-col px-5 py-6 sm:px-10">
-		<a href="/"><Logo /></a>
+		<a href={data.home} aria-label="Undercut home"><Logo /></a>
 		<div class="mx-auto my-auto w-full max-w-md py-10">
 			{#if data.prefill}
 				<p class="tag text-muted">Beta invitation</p>

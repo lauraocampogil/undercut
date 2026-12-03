@@ -1,5 +1,5 @@
 import { sendEmail } from '#lib/server/email.ts';
-import { welcomeEmail } from '#lib/server/mails.ts';
+import { welcomeEmail, siteUrl } from '#lib/server/mails.ts';
 import * as env from '$app/env/private';
 import { fail, redirect } from '@sveltejs/kit';
 import { addLogin, createWorkspace, getAgency, getBilling, listClients, lookupLogin, saveAccount, saveAgency, saveBilling, getAccount, writeData } from '#lib/server/store.ts';
@@ -39,11 +39,11 @@ export const load = async ({ url, locals }) => {
 		const code = url.searchParams.get('code') ?? '';
 		const row = code ? await rowByCode(code) : null;
 		if (row?.status === 'joined') redirect(303, '/login');
-		return { apps, plan: 'free', google: googleConfigured(), code: row ? code : '', beta: false, prefill: row ? { name: row.name, email: row.email, agency: row.agency } : null, next: url.searchParams.get('next') ?? '' };
+		return { home: siteUrl(), apps, plan: 'free', google: googleConfigured(), code: row ? code : '', beta: false, prefill: row ? { name: row.name, email: row.email, agency: row.agency } : null, next: url.searchParams.get('next') ?? '' };
 	}
 	// Local mode: one workspace per install — once protected, new visitors log in instead.
 	if (authEnabled()) redirect(303, locals.user ? '/app' : '/login');
-	return { apps, plan: 'free', google: googleConfigured(), code: '', beta: false, prefill: null, next: url.searchParams.get('next') ?? '' };
+	return { home: siteUrl(), apps, plan: 'free', google: googleConfigured(), code: '', beta: false, prefill: null, next: url.searchParams.get('next') ?? '' };
 };
 
 export const actions = {
