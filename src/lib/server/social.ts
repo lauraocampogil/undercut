@@ -62,6 +62,17 @@ async function upload(jpg: Buffer, name: string): Promise<Img> {
 
 export type Post = { key: string; title: string; caption: string; thread: string[]; slides: string[] };
 
+/** X, by hand in 30 seconds: ONE post (no thread) + exactly 4 images (X's maximum). The text fits 280 characters
+ *  (a link counts as 23 on X) and ends with the link; the images are the first 4 slides (never the closing one). */
+export function forX(p: Post): { text: string; slides: number[] } {
+	const link = siteUrl();
+	const body = p.thread[0].replace(/\s*https?:\/\/\S+/g, '').trim();
+	const text = `${cut(body, 280 - 23 - 2)}\n\n${link}`;
+	const n = Math.max(1, p.slides.length - 1); // the last slide is the dark "follow / link" one
+	const slides = Array.from({ length: Math.min(4, n) }, (_, i) => i);
+	return { text, slides };
+}
+
 /** Photographs the slides, uploads them and publishes the post now on every connected channel (one API call). */
 export async function publish(post: Post) {
 	const chans = await channels();
@@ -270,6 +281,46 @@ async function freshMarket() {
 	if (!m || Date.now() - Date.parse(m.at) > 2 * 864e5) return null; // never old numbers as news
 	return { m, g: (id: string) => GENRES[id]?.en ?? id };
 }
+/** Facts from the App Store page (free Apple lookup): price model, last update, launch, developer, description. */
+async function storeFacts(id: string) {
+	try {
+		const r = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(id)}&country=us`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.json());
+		const a = r?.results?.[0];
+		if (!a) return null;
+		return { price: Number(a.price ?? 0), seller: String(a.sellerName ?? ''), released: String(a.releaseDate ?? ''), updated: String(a.currentVersionReleaseDate ?? ''), notes: String(a.releaseNotes ?? '').slice(0, 400), description: String(a.description ?? '').slice(0, 1500), rating: Number(a.averageUserRating ?? 0), ratings: Number(a.userRatingCount ?? 0), age: String(a.contentAdvisoryRating ?? '') };
+	} catch {
+		return null;
+	}
+}
+
+/** One short line on what the app does and how it charges, written by the cheap model ONLY from its App Store
+ *  description (cached per app, so a few cents a month). Empty when unsure. */
+async function whatItDoes(id: string, name: string, description: string): Promise<{ does: string; charges: string }> {
+	const cached = await readMeta<{ does: string; charges: string } | null>(`social-what-${id}`, null).catch(() => null);
+	if (cached) return cached;
+	if (!description) return { does: '', charges: '' };
+	try {
+		const { messages, textOf } = await import('./claude-api.ts');
+		const res = await messages('claude-haiku-4-5', `From this App Store description of "${name}", answer in JSON {"does":"","charges":""}.
+"does": what the app does, max 14 words, plain English, no hype. "charges": how it makes money ONLY if the description says it (e.g. "subscription after a free trial", "one-time unlock"), else "".
+Never invent. Description:\n${description}`, 300, 30_000);
+		const t = textOf(await res.json());
+		const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+		const out = { does: String(j.does ?? '').slice(0, 120), charges: String(j.charges ?? '').slice(0, 80) };
+		await writeMeta(`social-what-${id}`, out).catch(() => null);
+		return out;
+	} catch {
+		return { does: '', charges: '' };
+	}
+}
+
+/** One day in three ends with Undercut's link; the other days end with information only (a takeaway, a question). */
+export const linkDay = (day: string) => Number(day.slice(-2)) % 3 === 0;
+const since = (iso: string) => {
+	const d = Math.round((Date.now() - Date.parse(iso)) / 864e5);
+	return !Number.isFinite(d) ? '' : d <= 1 ? 'today' : d < 14 ? `${d} days ago` : d < 60 ? `${Math.round(d / 7)} weeks ago` : `${Math.round(d / 30)} months ago`;
+};
+
 export async function risingPost(day: string): Promise<Post | null> {
 	const x = await freshMarket();
 	if (!x) return null;
@@ -280,15 +331,39 @@ export async function risingPost(day: string): Promise<Post | null> {
 	const a = m.apps[pick.id];
 	const move = pick.from ? `#${pick.from} → #${pick.to}` : `new at #${pick.to}`;
 	const niche = m.niches.find((n) => n.key === a.niche);
-	const rev = `${usd(a.low)}–${usd(a.high)} a month`;
-	const parts = [
-		{ html: `<img class="icon" src="${esc(a.icon)}"><div class="kicker">Climbing the App Store · ${esc(g(a.genre))}</div><h1>${esc(cut(a.name, 40))}</h1><div><span class="chip">${esc(move)}</span></div>` },
-		{ html: `<h2>What it makes</h2><div class="card"><div class="big">${esc(rev.split(' a ')[0])}</div><p class="muted" style="font-size:28px;margin-top:10px">a month in the US · Undercut estimate</p></div>${a.rating ? `<div class="card"><p style="font-size:32px"><b>${a.rating}★</b> from ${(a.ratings ?? 0).toLocaleString('en')} ratings</p></div>` : ''}` },
-		...(niche ? [{ html: `<h2>Its niche: ${esc(niche.name.en)}</h2><div class="card"><p style="font-size:32px">${niche.count} apps share ${usd(niche.low)}–${usd(niche.high)} a month.</p>${niche.label === 'beatable' ? '<p class="up" style="font-size:30px;margin-top:12px;font-weight:700">The leader is beatable.</p>' : ''}</div><div style="display:flex;gap:16px">${niche.apps.slice(0, 5).map((id) => (m.apps[id]?.icon ? `<img src="${esc(m.apps[id].icon)}" style="width:72px;height:72px;border-radius:18px">` : '')).join('')}</div>` }] : []),
-		{ dark: true, html: `<h1>Every market, every niche, updated daily.</h1><p>${esc(LINK())}</p>` }
+	const rev = `${usd(a.low)}–${usd(a.high)}`;
+	const f = await storeFacts(a.id);
+	const w = f ? await whatItDoes(a.id, a.name, f.description) : { does: '', charges: '' };
+	const model = f ? (f.price > 0 ? `Paid app ($${f.price.toFixed(2)})` : w.charges ? `Free to download · ${w.charges}` : 'Free to download, in-app purchases') : '';
+	const year = f?.released ? new Date(f.released).getFullYear() : null;
+	const rivals = (niche?.apps ?? []).filter((id) => id !== a.id).map((id) => m.apps[id]).filter(Boolean).slice(0, 3);
+	const showLink = linkDay(day);
+	const facts = [
+		model && `<div class="row"><div class="n">$</div><div class="pt">${esc(model)}</div></div>`,
+		f?.seller && `<div class="row"><div class="n">@</div><div class="pt">Made by ${esc(cut(f.seller, 40))}${year ? `, launched ${year}` : ''}</div></div>`,
+		(f?.rating || a.rating) && `<div class="row"><div class="n">★</div><div class="pt">${(f?.rating || a.rating || 0).toFixed(1)} from ${(f?.ratings || a.ratings || 0).toLocaleString('en')} ratings</div></div>`,
+		f?.updated && `<div class="row"><div class="n">↻</div><div class="pt">Last update ${esc(since(f.updated))}</div></div>`
+	].filter(Boolean).join('');
+	const parts: { html: string; dark?: boolean }[] = [
+		{ html: `<img class="icon" src="${esc(a.icon)}"><div class="kicker">Climbing the App Store · ${esc(g(a.genre))}</div><h1>${esc(cut(a.name, 40))}</h1>${w.does ? `<p class="muted">${esc(w.does)}</p>` : ''}<div><span class="chip">${esc(move)} in ${esc(g(a.genre))}</span></div>` },
+		{ html: `<h2>What it makes</h2><div class="card"><div class="big">${rev}</div><p class="muted" style="font-size:28px;margin-top:10px">a month in the US · Undercut estimate</p></div>${facts ? `<div class="card" style="display:flex;flex-direction:column;gap:24px">${facts}</div>` : ''}` },
+		...(rivals.length ? [{ html: `<h2>Who it competes with</h2>${rivals.map((r) => `<div class="card app">${r.icon ? `<img src="${esc(r.icon)}">` : ''}<span style="flex:1">${esc(cut(r.name, 28))}<br><span class="muted" style="font-size:26px;font-weight:600">${usd(r.low)}–${usd(r.high)}/mo${r.rating ? ` · ${r.rating}★` : ''}</span></span><span class="muted" style="font-size:26px">#${r.rank}</span></div>`).join('')}${niche ? `<p class="muted" style="font-size:28px">${esc(niche.name.en)}: ${niche.count} apps, ${usd(niche.low)}–${usd(niche.high)} a month together.</p>` : ''}` }] : []),
+		showLink
+			? { dark: true, html: `<h1>Every market, every niche, updated daily.</h1><p>${esc(LINK())}</p>` }
+			: { dark: true, html: `<div class="kicker">The takeaway</div><h1>${niche?.label === 'beatable' ? 'A niche where the leader can be beaten.' : niche ? `${niche.count} apps share this money.` : 'Climbing fast in a paying category.'}</h1><p class="muted">${niche?.why?.rating ? `The leader is rated ${niche.why.rating}★: users would switch for better.` : 'Look at its 1–2★ reviews before you build a rival.'}</p>` }
 	];
-	const caption = [`${a.name} is climbing the App Store (${g(a.genre)}): ${move}.`, '', `It makes about ${rev} in the US (Undercut estimate).`, ...(niche ? ['', `Its niche, ${niche.name.en}: ${niche.count} apps, ${usd(niche.low)}–${usd(niche.high)} a month.${niche.label === 'beatable' ? ' The leader is beatable.' : ''}`] : []), '', `Every market and niche: ${LINK()} (link in bio)`, '', TAGS].join('\n');
-	const thread = [cut(`${a.name} is climbing the App Store (${g(a.genre)}): ${move}\n\nAbout ${rev} in the US (Undercut estimate).`, 275), `Every market and niche: ${siteUrl()}`];
+	const caption = [
+		`${a.name} is climbing the App Store: ${move} in ${g(a.genre)}.`,
+		...(w.does ? ['', w.does] : []),
+		'',
+		`It makes about ${rev} a month in the US (Undercut estimate).${model ? ` ${model}.` : ''}${f?.seller ? ` Made by ${f.seller}${year ? ` (${year})` : ''}.` : ''}`,
+		...(rivals.length ? ['', `Competes with ${rivals.map((r) => `${r.name} (${usd(r.low)}–${usd(r.high)}/mo)`).join(', ')}.`] : []),
+		'',
+		showLink ? `Every market and niche: ${LINK()} (link in bio)` : 'Would you build a rival to it? Tell us below.',
+		'',
+		TAGS
+	].join('\n');
+	const thread = [cut(`${a.name} is climbing the App Store: ${move} in ${g(a.genre)}.${w.does ? ` ${w.does}` : ''}\n\nAbout ${rev}/month in the US (Undercut estimate).${model ? ` ${model}.` : ''}`, 275), `Every market and niche: ${siteUrl()}`];
 	return { key: `rising-${day}`, title: cut(`${a.name} is climbing`, 90), caption, thread, slides: deck(parts) };
 }
 
@@ -305,9 +380,9 @@ export async function nichePost(day: string): Promise<Post | null> {
 		{ html: `<div class="kicker">A niche you could enter · ${esc(g(n.genre))}</div><h1>${esc(n.name.en)}</h1><div><span class="chip">${usd(n.low)}–${usd(n.high)} a month</span></div><p class="muted">Undercut estimate, US App Store</p>` },
 		{ html: `<h2>Who is in it</h2>${apps.map((a) => `<div class="card app">${a.icon ? `<img src="${esc(a.icon)}">` : ''}<span style="flex:1">${esc(cut(a.name, 30))}<br><span class="muted" style="font-size:26px;font-weight:600">${usd(a.low)}–${usd(a.high)}/mo${a.rating ? ` · ${a.rating}★` : ''}</span></span></div>`).join('')}` },
 		{ html: `<h2>Why it is open</h2><div class="card" style="display:flex;flex-direction:column;gap:26px">${points([n.why?.rating ? `The leader is rated ${n.why.rating}★: users want something better.` : 'The leader does not dominate the money.', n.why?.year ? `The leader launched in ${n.why.year}.` : `${n.count} apps share the market.`, 'Read their bad reviews to see what to build.'])}</div>` },
-		{ dark: true, html: `<h1>Find the gap in any niche.</h1><p>${esc(LINK())}</p>` }
+		linkDay(day) ? { dark: true, html: `<h1>Find the gap in any niche.</h1><p>${esc(LINK())}</p>` } : { dark: true, html: `<div class="kicker">How to enter it</div><h1>Read the leader’s 1–2★ reviews. Build what they ask for.</h1><p class="muted">That is how most small apps take a niche.</p>` }
 	];
-	const caption = [`A niche you could enter: ${n.name.en} (${g(n.genre)})`, '', `${n.count} apps share ${usd(n.low)}–${usd(n.high)} a month in the US (Undercut estimate).${n.why?.rating ? ` The leader is rated ${n.why.rating}★.` : ''}`, '', `See every niche and its gaps: ${LINK()} (link in bio)`, '', TAGS].join('\n');
+	const caption = [`A niche you could enter: ${n.name.en} (${g(n.genre)})`, '', `${n.count} apps share ${usd(n.low)}–${usd(n.high)} a month in the US (Undercut estimate).${n.why?.rating ? ` The leader is rated ${n.why.rating}★.` : ''}`, '', linkDay(day) ? `See every niche and its gaps: ${LINK()} (link in bio)` : 'Which app in this niche would you beat first?', '', TAGS].join('\n');
 	const thread = [cut(`A niche you could enter: ${n.name.en}\n\n${n.count} apps share ${usd(n.low)}–${usd(n.high)}/month (Undercut estimate).${n.why?.rating ? ` Leader rated ${n.why.rating}★.` : ''}`, 275), `Every niche and its gaps: ${siteUrl()}`];
 	return { key: `niche-${day}`, title: cut(`Niche: ${n.name.en}`, 90), caption, thread, slides: deck(parts) };
 }

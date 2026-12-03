@@ -21,6 +21,18 @@
 		copied = k;
 		setTimeout(() => (copied = ''), 1500);
 	};
+	// the X images, one after the other (the browser may ask once to allow several downloads)
+	const grabImages = async (slides: number[]) => {
+		copied = 'img';
+		for (const i of slides) {
+			const a = Object.assign(document.createElement('a'), { href: `/admin/social/image?kind=${open}&i=${i}`, download: '' });
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			await new Promise((r) => setTimeout(r, 700));
+		}
+		copied = '';
+	};
 	const fmt = (d: string) => new Date(d).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 </script>
 
@@ -30,7 +42,7 @@
 	<header class="flex flex-col gap-2">
 		<a href="/admin/emails" class="text-sm text-muted">← Email marketing</a>
 		<h1 class="text-[36px] font-semibold tracking-tight">Redes sociales</h1>
-		<p class="text-ink-2">Undercut publica solo, en inglés, 3 veces al día en Instagram y TikTok (9:00, 12:00 y 18:00) a través de tu Postiz. X, una vez al día y a mano: copia el hilo de la idea del día y descarga sus imágenes. Sin IA: todo sale de los datos de Undercut.</p>
+		<p class="text-ink-2">Undercut publica solo, en inglés, 3 veces al día en Instagram y TikTok (9:00, 12:00 y 18:00) a través de tu Postiz. X, una vez al día y a mano (pestaña Idea del día): descarga las 4 imágenes, abre X con el texto ya escrito y publica. Sin IA: todo sale de los datos de Undercut.</p>
 	</header>
 
 	<section class="card flex flex-wrap items-center gap-3 p-5 text-sm">
@@ -76,15 +88,14 @@
 		</section>
 		<section class="grid gap-4 md:grid-cols-2">
 			<div class="card p-5"><h3 class="mb-2 font-semibold">Texto (Instagram y TikTok)</h3><pre class="whitespace-pre-wrap font-sans text-sm text-ink-2">{post.caption}</pre><button type="button" class="mt-2 text-xs font-medium underline" onclick={() => copy(post.caption, 'cap')}>{copied === 'cap' ? 'Copiado' : 'Copiar'}</button></div>
-			<div class="card p-5">
-				<h3 class="mb-1 font-semibold">Hilo de X <span class="text-xs font-normal text-muted">(a mano: copia cada parte y pégala en X)</span></h3>
-				<p class="mb-3 text-xs text-muted">En el primer post, añade las imágenes 1 a 4: <a class="underline" href="https://x.com/compose/post" target="_blank" rel="noreferrer">abrir X</a></p>
-				{#each post.thread as t, i}
-					<div class="mb-3 border-l-2 border-line pl-3">
-						<pre class="whitespace-pre-wrap font-sans text-sm text-ink-2"><span class="text-muted">{i + 1}.</span> {t}</pre>
-						<button type="button" class="mt-1 text-xs font-medium underline" onclick={() => copy(t, `t${i}`)}>{copied === `t${i}` ? 'Copiado' : 'Copiar'}</button>
-					</div>
-				{/each}
+			<div class="card flex flex-col gap-3 p-5">
+				<h3 class="font-semibold">X <span class="text-xs font-normal text-muted">(a mano, 30 segundos)</span></h3>
+				<pre class="whitespace-pre-wrap rounded-xl bg-paper p-3 font-sans text-sm text-ink-2">{post.x.text}</pre>
+				<ol class="flex flex-col gap-2 text-sm">
+					<li class="flex items-center gap-3"><span class="grid size-6 place-items-center rounded-full bg-ink text-xs font-semibold text-white">1</span><button type="button" class="btn btn-ghost py-1.5" onclick={() => grabImages(post.x.slides)}>{copied === 'img' ? 'Descargando…' : `Descargar las ${post.x.slides.length} imágenes`}</button></li>
+					<li class="flex items-center gap-3"><span class="grid size-6 place-items-center rounded-full bg-ink text-xs font-semibold text-white">2</span><a class="btn btn-primary py-1.5" href={`https://x.com/intent/post?text=${encodeURIComponent(post.x.text)}`} target="_blank" rel="noreferrer">Abrir X con el texto</a></li>
+					<li class="flex items-center gap-3"><span class="grid size-6 place-items-center rounded-full bg-ink text-xs font-semibold text-white">3</span><span class="text-ink-2">Arrastra las {post.x.slides.length} imágenes de Descargas al post y pulsa <b>Post</b>.</span></li>
+				</ol>
 			</div>
 		</section>
 		<form method="POST" action="?/publish" use:enhance={() => { busy = open; return async ({ update }) => { await update({ reset: false }); busy = ''; }; }} class="flex items-center gap-3">

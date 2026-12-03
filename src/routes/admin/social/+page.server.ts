@@ -1,6 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { isOwnerAdmin } from '#lib/server/access.ts';
-import { breakdownPost, channels, ideaPost, marketPost, nichePost, publish, risingPost, socialReady, type Post } from '#lib/server/social.ts';
+import { breakdownPost, channels, forX, ideaPost, marketPost, nichePost, publish, risingPost, socialReady, type Post } from '#lib/server/social.ts';
 import { brussels } from '#lib/server/marketing.ts';
 import { readMeta } from '#lib/server/public.ts';
 
@@ -14,8 +14,11 @@ export const load = async ({ locals }) => {
 	if (!isOwnerAdmin(locals)) error(403, 'Only the Undercut team can open this page.');
 	const ready = socialReady();
 	const chans = ready ? await channels().catch((e: Error) => e.message) : [];
-	const posts: Record<string, Post | null> = {};
-	for (const k of Object.keys(MAKERS) as Kind[]) posts[k] = await MAKERS[k]().catch(() => null);
+	const posts: Record<string, (Post & { x: ReturnType<typeof forX> }) | null> = {};
+	for (const k of Object.keys(MAKERS) as Kind[]) {
+		const p = await MAKERS[k]().catch(() => null);
+		posts[k] = p ? { ...p, x: forX(p) } : null;
+	}
 	const last: Record<string, { done: string; error: { at: string; error: string } | null }> = {};
 	const META: Record<string, string> = { rising: 'social-am', niche: 'social-am', market: 'social-am', idea: 'social-idea', breakdown: 'social-pm' };
 	for (const k of Object.keys(MAKERS)) last[k] = { done: await readMeta<string>(META[k], '').catch(() => ''), error: await readMeta<{ at: string; error: string } | null>(`${META[k]}-error`, null).catch(() => null) };
