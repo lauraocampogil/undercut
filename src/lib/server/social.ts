@@ -88,7 +88,7 @@ const W = 1080;
 const H = 1350; // 4:5, the format Instagram and TikTok both show full screen in the feed
 
 let fontCss: string | null = null;
-function fonts() {
+export function fonts() {
 	if (fontCss !== null) return fontCss;
 	try {
 		const f = readFileSync(join(process.cwd(), 'node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2')).toString('base64');
