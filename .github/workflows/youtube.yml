@@ -1,0 +1,51 @@
+# Undercut — the YouTube video of each new breakdown (every 3 days, narrated, no faces), scheduled for 17:00 Brussels.
+# Checked every day 06:13 UTC; a video only when a new breakdown is out (every 3 days): Undercut writes the script → this job renders slides, voice (Kokoro, free) and video → Postiz → YouTube.
+# Secrets (GitHub → Settings → Secrets and variables → Actions): UNDERCUT_URL, VIDEO_KEY, POSTIZ_URL, POSTIZ_API_KEY
+# Run it by hand: Actions → "YouTube — daily video" → Run workflow (preview = build only, download it below the run).
+name: YouTube — daily video
+on:
+  schedule:
+    - cron: '13 6 * * *'
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: 'Only build the video (nothing is posted)'
+        type: boolean
+        default: true
+concurrency: youtube
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          npm i --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install --quiet --break-system-packages kokoro-onnx soundfile numpy
+      - name: Voice model cache
+        uses: actions/cache@v4
+        with:
+          path: tools/video/.tts
+          key: kokoro-v1.0
+      - run: node tools/video/make.mjs ${{ inputs.preview && '--dry' || '' }}
+        env:
+          UNDERCUT_URL: ${{ secrets.UNDERCUT_URL }}
+          VIDEO_KEY: ${{ secrets.VIDEO_KEY }}
+          POSTIZ_URL: ${{ secrets.POSTIZ_URL }}
+          POSTIZ_API_KEY: ${{ secrets.POSTIZ_API_KEY }}
+          POSTIZ_YOUTUBE: ${{ vars.POSTIZ_YOUTUBE }}
+      - name: The video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: undercut-video
+          path: |
+            tools/video/out/*.mp4
+            tools/video/out/thumb.jpg
+          retention-days: 7
