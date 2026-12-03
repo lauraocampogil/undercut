@@ -21,6 +21,7 @@ Undercut opens in rounds: join the waitlist, the next people in line get their a
 
 ## Links
 - Home: ${base}/
+- Blog (breakdowns, weekly App Store report, revenue by niche): ${base}/blog
 - Waitlist and beta: ${base}/waitlist
 - Privacy: ${base}/privacy
 

@@ -252,7 +252,7 @@
 		</div>
 		<div class="mx-auto grid max-w-[1200px] gap-10 px-5 py-10 text-sm sm:grid-cols-2 sm:px-8 md:grid-cols-4">
 			<div class="flex flex-col gap-3"><p class="font-medium">Undercut</p><p class="text-muted">{t.footer.tagline}</p></div>
-			<div class="flex flex-col gap-2.5"><p class="font-medium">{t.footer.product}</p><a href="#top" class="text-muted hover:text-ink">{t.nav.top}</a><a href="#how" class="text-muted hover:text-ink">{t.nav.how}</a><a href="/launches" class="text-muted hover:text-ink">{t.nav.launches}</a><a href="#pricing" class="text-muted hover:text-ink">{t.nav.pricing}</a></div>
+			<div class="flex flex-col gap-2.5"><p class="font-medium">{t.footer.product}</p><a href="#top" class="text-muted hover:text-ink">{t.nav.top}</a><a href="#how" class="text-muted hover:text-ink">{t.nav.how}</a><a href="/launches" class="text-muted hover:text-ink">{t.nav.launches}</a><a href="/blog" class="text-muted hover:text-ink">Blog</a><a href="#pricing" class="text-muted hover:text-ink">{t.nav.pricing}</a></div>
 			<div class="flex flex-col gap-2.5"><p class="font-medium">{t.footer.account}</p><a href={wl ? '/waitlist' : '/signup'} class="text-muted hover:text-ink">{wl ? w.cta : t.footer.signup}</a><a href="/login" class="text-muted hover:text-ink">{t.footer.login}</a></div>
 			<div class="flex flex-col gap-2.5"><p class="font-medium">{t.footer.contact}</p><a href="mailto:hello@getundercut.app" class="text-muted hover:text-ink">hello@getundercut.app</a><a href="/privacy" class="text-muted hover:text-ink">{t.footer.privacy}</a><a href="/terms" class="text-muted hover:text-ink">{t.footer.terms}</a></div>
 		</div>

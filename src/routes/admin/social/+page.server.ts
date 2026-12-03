@@ -4,25 +4,45 @@ import { breakdownPost, channels, forX, ideaPost, marketPost, nichePost, publish
 import { brussels } from '#lib/server/marketing.ts';
 import { readMeta } from '#lib/server/public.ts';
 
-// Social media: what Undercut publishes on its own through Postiz (Instagram, TikTok, X), a preview of each post,
-// and a button to publish one now.
+// Social media, day by day: what goes out today at 9:00, 12:00 and 18:00 (Instagram + TikTok drafts), the one post
+// Laura publishes by hand on X, and what the next days will bring. Same rules as runSocial() in social.ts.
 const today = () => brussels().day;
 const MAKERS = { rising: () => risingPost(today()), niche: () => nichePost(today()), idea: ideaPost, breakdown: () => breakdownPost(), market: marketPost } as const;
 type Kind = keyof typeof MAKERS;
+
+const NAME: Record<Kind, string> = { rising: 'App que sube', niche: 'Nicho que puedes atacar', market: 'El mercado de la semana', idea: 'Idea de app del día', breakdown: 'Breakdown' };
+/** The 9:00 post of a day (Mondays: the market; odd days: an app climbing; even days: a niche). */
+const morning = (day: string, weekday: number): Kind => (weekday === 1 ? 'market' : Number(day.slice(-2)) % 2 === 1 ? 'rising' : 'niche');
+const SLOTS = [
+	{ hour: 9, meta: 'social-am' },
+	{ hour: 12, meta: 'social-idea' },
+	{ hour: 18, meta: 'social-pm' }
+] as const;
 
 export const load = async ({ locals }) => {
 	if (!isOwnerAdmin(locals)) error(403, 'Only the Undercut team can open this page.');
 	const ready = socialReady();
 	const chans = ready ? await channels().catch((e: Error) => e.message) : [];
-	const posts: Record<string, (Post & { x: ReturnType<typeof forX> }) | null> = {};
-	for (const k of Object.keys(MAKERS) as Kind[]) {
-		const p = await MAKERS[k]().catch(() => null);
-		posts[k] = p ? { ...p, x: forX(p) } : null;
+	const b = brussels();
+
+	// today: the 3 posts in order, each with its status and its preview
+	const slots = [];
+	for (const s of SLOTS) {
+		const kind: Kind = s.hour === 9 ? morning(b.day, b.weekday) : s.hour === 12 ? 'idea' : 'breakdown';
+		const done = (await readMeta<string>(s.meta, '').catch(() => '')) === b.day;
+		const err = await readMeta<{ at: string; error: string } | null>(`${s.meta}-error`, null).catch(() => null);
+		const failed = done && err && brussels(new Date(err.at)).day === b.day ? err.error : null;
+		const p = await MAKERS[kind]().catch(() => null);
+		slots.push({ hour: s.hour, kind, name: NAME[kind], status: failed ? 'error' : done ? 'sent' : b.hour >= s.hour ? 'late' : 'waiting', error: failed, post: p ? { ...p, x: forX(p) } : null });
 	}
-	const last: Record<string, { done: string; error: { at: string; error: string } | null }> = {};
-	const META: Record<string, string> = { rising: 'social-am', niche: 'social-am', market: 'social-am', idea: 'social-idea', breakdown: 'social-pm' };
-	for (const k of Object.keys(MAKERS)) last[k] = { done: await readMeta<string>(META[k], '').catch(() => ''), error: await readMeta<{ at: string; error: string } | null>(`${META[k]}-error`, null).catch(() => null) };
-	return { ready, channels: chans, posts, last };
+
+	// the next 6 days: only what each slot will be (the content is made that morning, from that day's data)
+	const next = [];
+	for (let i = 1; i <= 6; i++) {
+		const d = brussels(new Date(Date.now() + i * 864e5));
+		next.push({ day: d.day, weekday: d.weekday, posts: [`9:00 · ${NAME[morning(d.day, d.weekday)]}`, `12:00 · ${NAME.idea}`, `18:00 · ${NAME.breakdown}`] });
+	}
+	return { ready, channels: chans, day: b.day, weekday: b.weekday, hour: b.hour, slots, next };
 };
 
 export const actions = {

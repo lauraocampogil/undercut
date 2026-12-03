@@ -14,7 +14,7 @@ import { listProducts } from '#lib/server/public.ts';
 void listProducts().catch(() => null);
 
 // Two domains, one app: the marketing site (SITE_URL, e.g. getundercut.app) and the app (PUBLIC_BASE_URL, e.g. app.getundercut.app).
-const MARKETING = /^\/($|p|launches|waitlist|sitemap\.xml|llms\.txt|pricing|privacy|terms|dpa|unsubscribe)(\/|$)/;
+const MARKETING = /^\/($|p|blog|launches|waitlist|sitemap\.xml|llms\.txt|pricing|privacy|terms|dpa|unsubscribe)(\/|$)/;
 const hostOf = (u?: string) => {
 	try {
 		return u ? new URL(u).host : '';
@@ -33,7 +33,7 @@ function domainRedirect(url: URL, reqHost: string): string | null {
 	if (host === `www.${site}`) return `${env.SITE_URL!.replace(/\/$/, '')}${path}`;
 	if (host === site && !MARKETING.test(url.pathname) && !url.pathname.startsWith('/_app/') && !/\.[a-z0-9]+$/i.test(url.pathname)) return `${env.PUBLIC_BASE_URL!.replace(/\/$/, '')}${path}`;
 	if (host === app && url.pathname === '/') return '/app';
-	if (host === app && /^\/(p|launches|waitlist|pricing|privacy|terms|dpa)(\/|$)/.test(url.pathname)) return `${env.SITE_URL!.replace(/\/$/, '')}${path}`;
+	if (host === app && /^\/(p|blog|launches|waitlist|pricing|privacy|terms|dpa)(\/|$)/.test(url.pathname)) return `${env.SITE_URL!.replace(/\/$/, '')}${path}`;
 	return null;
 }
 

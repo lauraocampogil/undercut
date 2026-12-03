@@ -47,6 +47,8 @@ export async function runScheduled(base: string) {
 	// the markets (Apple's Top Grossing charts, priced and grouped into niches): once a day, today's ranks are kept
 	const { marketsDaily } = await import('./markets.ts');
 	await marketsDaily().catch((e) => console.warn('[markets]', (e as Error).message));
+	// the blog's weekly App Store report: saved every Monday, from the fresh markets
+	await import('./blog.ts').then((m) => m.saveWeek()).catch((e) => console.warn('[blog]', (e as Error).message));
 	// store breakdowns older than a week are made again (public pages only, no AI)
 	const { breakdownAll } = await import('./public.ts');
 	await breakdownAll().catch((e) => console.error('[scheduler] breakdowns', e));
