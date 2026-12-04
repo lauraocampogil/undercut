@@ -5,9 +5,9 @@
 const env = process.env;
 export const notionReady = () => Boolean(env.NOTION_TOKEN && env.NOTION_POSTS_DB);
 
-async function notion(path: string, body: object) {
+async function notion(path: string, body: object, method: 'POST' | 'PATCH' = 'POST') {
 	const res = await fetch(`https://api.notion.com/v1/${path}`, {
-		method: 'POST',
+		method,
 		headers: { authorization: `Bearer ${env.NOTION_TOKEN}`, 'notion-version': '2022-06-28', 'content-type': 'application/json' },
 		body: JSON.stringify(body),
 		signal: AbortSignal.timeout(20_000)
@@ -71,4 +71,17 @@ export async function notionLead(l: { app: string; day: string; founder: string;
 		},
 		children: [head('Mensaje'), code(l.message), para(l.why)]
 	});
+}
+
+const plain = (p: { rich_text?: { plain_text?: string }[]; title?: { plain_text?: string }[] } | undefined) => (p?.rich_text ?? p?.title ?? []).map((t) => t.plain_text ?? '').join('');
+/** The Outreach rows still to send by email (whatever day they were made). */
+export async function emailLeadsToSend(): Promise<{ id: string; app: string; email: string; message: string }[]> {
+	if (!env.NOTION_TOKEN || !env.NOTION_OUTREACH_DB) return [];
+	const r = await notion(`databases/${env.NOTION_OUTREACH_DB}/query`, { page_size: 100, filter: { and: [{ property: 'Estado', status: { equals: 'Por enviar' } }, { property: 'Dónde', select: { equals: 'Email' } }] } });
+	return (r.results ?? [])
+		.map((pg: { id: string; properties: Record<string, any> }) => ({ id: pg.id, app: plain(pg.properties.App), email: String(pg.properties.Contacto?.url ?? '').replace(/^mailto:/, ''), message: plain(pg.properties.Mensaje) }))
+		.filter((l: { email: string; message: string }) => /@/.test(l.email) && l.message);
+}
+export async function markLead(id: string, estado: 'Enviado' | 'No') {
+	await notion(`pages/${id}`, { properties: { Estado: { status: { name: estado } } } }, 'PATCH');
 }

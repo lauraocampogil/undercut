@@ -54,15 +54,18 @@ export async function runOutreach() {
 
 	const seen = new Set(await readMeta<number[]>('outreach-seen', []).catch(() => []));
 	const leads: Lead[] = [];
-	for (const term of today) {
+	let tries = 0;
+	for (const term of today.concat(pool.slice(0, 6))) {
 		if (leads.length >= PER_DAY) break;
 		for (const a of await search(term)) {
 			if (leads.length >= PER_DAY) break;
 			const n = a.userRatingCount ?? 0;
 			if (seen.has(a.trackId) || !a.sellerUrl || n < 15 || n > 3000) continue;
+			if (++tries > 120) break;
 			seen.add(a.trackId);
 			const c = await contactsOf(a.sellerUrl);
-			const where: Lead['where'] = c.mail ? 'Email' : c.x ? 'X' : 'Web';
+			if (!c.mail && !c.x) continue; // only founders who can be reached directly
+			const where: Lead['where'] = c.mail ? 'Email' : 'X';
 			const stars = a.averageUserRating ? `${a.averageUserRating.toFixed(1)}★ from ${n.toLocaleString('en')} ratings` : '';
 			const name = first(a.sellerName);
 			leads.push({
@@ -87,24 +90,37 @@ export const todaysLeads = async () => readMeta<Lead[]>(`outreach-${brussels().d
 export async function sendOutreachEmails() {
 	const { sendEmail } = await import('./email.ts');
 	const { unsubscribeLink } = await import('./mails.ts');
-	const day = brussels().day;
-	const leads = await todaysLeads();
+	const { emailLeadsToSend, markLead } = await import('./notion.ts');
+	const env = process.env;
+	// the sender: Laura at Undercut (a verified Resend domain); replies go to hello@getundercut.app (forwarded to her inbox)
+	// same address as the other emails (its domain is the one verified in Resend), with Laura's name
+	const addr = (env.ALERTS_FROM ?? '').match(/<([^>]+)>/)?.[1] ?? (env.ALERTS_FROM ?? '').trim();
+	const from = env.OUTREACH_FROM || (addr ? `Laura from Undercut <${addr}>` : undefined);
+	const replyTo = env.OUTREACH_REPLY_TO || 'hello@getundercut.app';
 	const optout = new Set(await readMeta<string[]>('outreach-optout', []).catch(() => []));
 	const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 	let sent = 0;
-	for (const l of leads) {
-		if (l.where !== 'Email' || !l.email || l.sent || optout.has(l.email.toLowerCase())) continue;
+	for (const l of await emailLeadsToSend()) {
+		if (optout.has(l.email.toLowerCase())) {
+			await markLead(l.id, 'No').catch(() => null);
+			continue;
+		}
 		const [first, ...rest] = l.message.split('\n');
 		const subject = first.replace(/^Subject:\s*/, '');
 		const body = rest.join('\n').trim();
 		const link = unsubscribeLink(l.email);
 		const html = `<div style="font-family:-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.6;color:#111;max-width:560px">${esc(body).replace(/\n/g, '<br>')}<p style="margin-top:28px;font-size:12px;color:#888">Not interested? <a href="${link}" style="color:#888">Don't write to me again</a>.</p></div>`;
-		if (await sendEmail(l.email, subject, html, link)) {
-			l.sent = new Date().toISOString();
+		if (await sendEmail(l.email, subject, html, link, { from, replyTo })) {
+			await markLead(l.id, 'Enviado').catch(() => null);
 			sent++;
 			await new Promise((r) => setTimeout(r, 1500)); // gently: one email every 1.5 s
 		}
 	}
-	await writeMeta(`outreach-${day}`, leads);
-	return { sent, byHand: leads.filter((l) => l.where !== 'Email').length };
+	return { sent };
+}
+
+/** For the admin page: how many emails the button will send. */
+export async function emailsWaiting() {
+	const { emailLeadsToSend } = await import('./notion.ts');
+	return (await emailLeadsToSend().catch(() => [])).length;
 }
