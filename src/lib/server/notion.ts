@@ -22,7 +22,7 @@ const head = (s: string) => ({ object: 'block', type: 'heading_3', heading_3: { 
 const image = (url: string) => ({ object: 'block', type: 'image', image: { type: 'external', external: { url } } });
 const code = (s: string) => ({ object: 'block', type: 'code', code: { language: 'plain text', rich_text: rich(s) } });
 
-const KIND: Record<string, string> = { rising: 'App que sube', niche: 'Nicho', market: 'Mercado', idea: 'Idea', bd: 'Breakdown', promo: 'Vídeo' };
+const KIND: Record<string, string> = { rising: 'App que sube', niche: 'Nicho', market: 'Mercado', idea: 'Idea', bd: 'Breakdown', promo: 'Vídeo', tip: 'Tips' };
 const slotOf = (hour: number) => (hour < 12 ? '9:00' : hour < 18 ? '12:00' : '18:00');
 
 /** One published post → a row in Posts, with everything to copy from the phone. */

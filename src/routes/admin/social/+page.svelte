@@ -9,7 +9,7 @@
 	const chans = $derived(Array.isArray(data.channels) ? data.channels : []);
 	const NAMES: Record<string, string> = { x: 'X', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
 	// the X post of the day = the idea of the day (12:00)
-	const xSlot = $derived(data.slots.find((s) => s.kind === 'idea' && s.post) ?? data.slots.find((s) => s.post));
+	const xSlot = $derived(data.slots.find((s) => s.kind === 'tip' && s.post) ?? data.slots.find((s) => s.post));
 	let open = $state<string>('');
 	let busy = $state('');
 	let copied = $state('');
@@ -83,7 +83,7 @@
 					<p class="text-sm text-muted">c. Arrastra las imágenes de Descargas al post y pulsa <b>Post</b>.</p>
 				</div>
 			{:else}
-				<p class="text-sm text-muted sm:pl-10">El post de X sale a las 12:00, con la idea del día. Vuelve después de esa hora.</p>
+				<p class="text-sm text-muted sm:pl-10">El post de X sale a las 12:00, con los tips del día. Vuelve después de esa hora.</p>
 			{/if}
 			<p class="flex items-start gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-sm font-semibold text-white">2</span><span><b>TikTok: publica los borradores.</b> A las 9:00, 12:00 y 18:00 te llega un aviso de TikTok. Abre la app → el aviso (o Perfil → Borradores) → <b>Publicar</b>.</span></p>
 			<p class="flex items-start gap-3 text-muted"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-good-bg text-good"><Icon name="check" size={15} /></span><span>Instagram: nada, sale solo.</span></p>

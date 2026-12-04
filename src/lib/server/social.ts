@@ -458,28 +458,77 @@ export async function nichePost(day: string): Promise<Post | null> {
 	return { key: `niche-${day}`, title: cut(`Niche: ${n.name.en}`, 90), caption, thread, slides: deck(parts) };
 }
 
-/** Evening: the new breakdown when there is one, otherwise an older one (the one shown longest ago). */
+
+// ── 6. Tips (educational: people who don't know Undercut yet learn something, and save it) ─────────────────────
+// One theme a day (pricing, first users, marketing…). The cheap model writes 5 tips ONLY from what Undercut's
+// breakdowns found (each tip names the real app it comes from, with the source's facts). Written once a day, cached.
+const THEMES = [
+	{ key: 'pricing', hook: 'pricing tricks', ask: 'how apps price and charge (plans, trials, household plans, one-time vs subscription)' },
+	{ key: 'first-users', hook: 'ways apps got their first users', ask: 'how apps got their first users and grew early' },
+	{ key: 'marketing', hook: 'marketing moves that work', ask: 'what apps do on social media and in their marketing' },
+	{ key: 'retention', hook: 'reasons users keep paying', ask: 'why users keep paying / what keeps them subscribed' },
+	{ key: 'mistakes', hook: 'mistakes users hate', ask: "what users complain about in these apps (mistakes to avoid in your own app)" }
+];
+export async function tipPost(day: string): Promise<Post | null> {
+	const cached = await readMeta<{ day: string; t: { hook: string; tips: { tip: string; example: string }[]; takeaway: string } } | null>('social-tip', null).catch(() => null);
+	const theme = THEMES[Number(day.replace(/-/g, '')) % THEMES.length];
+	let t = cached?.day === day ? cached.t : null;
+	if (!t) {
+		const { allEpisodes } = await import('./episodes.ts');
+		const eps = await allEpisodes();
+		const cards = await cardsOf(eps.map((e) => e.slug)).catch(() => []);
+		const facts = cards
+			.map((c) => ({ app: c.app.name, r: c.research?.l?.en }))
+			.filter((x) => x.r)
+			.map((x) => ({ app: x.app, why: x.r!.why.map((f) => f.text), money: x.r!.money.map((f) => f.text), growth: x.r!.growth.map((f) => f.text), channels: x.r!.channels.map((c) => `${c.channel}: ${c.what}`), playbook: x.r!.playbook }));
+		if (!facts.length) return null;
+		try {
+			const { messages, textOf } = await import('./claude-api.ts');
+			const res = await messages('claude-haiku-4-5', `You write a TikTok/Instagram tips carousel for indie app founders, in plain English, no hype, no emojis.
+Theme: ${theme.ask}.
+Use ONLY these facts from real app breakdowns. Never invent an app, a number, a price or a quote. Each tip must come from one of the facts and name its app in "example".
+FACTS (JSON): ${JSON.stringify(facts).slice(0, 8000)}
+Answer JSON only: {"hook":"","tips":[{"tip":"","example":""}],"takeaway":""}
+- "hook": max 9 words, curiosity, e.g. "${facts.length >= 3 ? 3 : facts.length} ${theme.hook} from real apps (save this)". The number must equal the number of tips.
+- 3 to 5 tips. "tip": an imperative, max 12 words. "example": max 22 words, the real app and what it does.
+- "takeaway": one sentence, max 16 words.`, 1200, 60_000);
+			const txt = textOf(await res.json());
+			const j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+			if (!j.tips?.length) return null;
+			t = { hook: String(j.hook).slice(0, 80), tips: j.tips.slice(0, 5).map((x: { tip: string; example: string }) => ({ tip: String(x.tip).slice(0, 110), example: String(x.example).slice(0, 200) })), takeaway: String(j.takeaway ?? '').slice(0, 140) };
+			await writeMeta('social-tip', { day, t });
+		} catch {
+			return null;
+		}
+	}
+	const show = linkDay(day);
+	const parts: { html: string; dark?: boolean }[] = [
+		{ html: `<div class="kicker">Founder tips · from real app breakdowns</div><h1>${esc(t.hook)}</h1><p class="muted">Swipe. Each one comes from a real app.</p>` },
+		...t.tips.map((x, i) => ({ html: `<div class="kicker">Tip ${i + 1} of ${t!.tips.length}</div><h1 style="font-size:76px">${esc(x.tip)}</h1><div class="card"><p class="muted" style="font-size:31px">${esc(x.example)}</p></div>` })),
+		show ? { dark: true, html: `<h1>A real app taken apart every 3 days.</h1><p>${esc(LINK())}</p>` } : { dark: true, html: `<div class="kicker">The takeaway</div><h1>${esc(t.takeaway || 'Copy what already works, then fix what users hate.')}</h1><p class="muted">Save this for your next app.</p>` }
+	];
+	const caption = [t.hook, '', ...t.tips.map((x, i) => `${i + 1}. ${x.tip} (${x.example})`), '', t.takeaway, '', show ? `More real breakdowns: ${LINK()} (link in bio)` : 'Save this for your next app. Which one will you try first?', '', TAGS].join('\n');
+	const thread = [cut(`${t.hook}\n\n${t.tips.map((x, i) => `${i + 1}. ${x.tip}`).join('\n')}`, 275), `More real breakdowns: ${siteUrl()}`];
+	return { key: `tip-${day}`, title: cut(t.hook, 90), caption, thread, slides: deck(parts) };
+}
+
+/** Evening: the new breakdown when there is one (every 3 days); on the other days, the idea of the day. */
 export async function eveningPost(): Promise<Post | null> {
 	const { allEpisodes } = await import('./episodes.ts');
-	const all = await allEpisodes();
-	const last = all.at(-1);
-	if (!last) return null;
-	if (Date.now() - Date.parse(last.at) <= 3 * 864e5 && (await readMeta<string>('social-breakdown', '').catch(() => '')) !== String(last.n)) {
+	const last = (await allEpisodes()).at(-1);
+	if (last && Date.now() - Date.parse(last.at) <= 3 * 864e5 && (await readMeta<string>('social-breakdown', '').catch(() => '')) !== String(last.n)) {
 		await writeMeta('social-breakdown', String(last.n)).catch(() => null);
 		return breakdownPost(last.n);
 	}
-	const shown = await readMeta<Record<string, string>>('social-bd-shown', {}).catch(() => ({}) as Record<string, string>);
-	const older = all.filter((e) => e.n !== last.n || all.length === 1).sort((a, b) => (shown[a.n] ?? '').localeCompare(shown[b.n] ?? '') || a.n - b.n)[0];
-	if (!older) return null;
-	await writeMeta('social-bd-shown', { ...shown, [older.n]: new Date().toISOString() }).catch(() => null);
-	return breakdownPost(older.n);
+	const p = await ideaPost();
+	return p?.key === `idea-${new Date().toISOString().slice(0, 10)}` ? p : null;
 }
 
 // ── The schedule (called every 5 minutes on the live server) ───────────────────────────────────────────────────
 /** Instagram + TikTok, 3 posts a day (Brussels time), once each:
  *  09:00 the market (Mondays) or an app climbing the charts / a beatable niche (other days, alternating)
- *  12:00 the idea of the day
- *  18:00 the new breakdown, or an older one when there is no new one */
+ *  12:00 founder tips (educational, from the breakdowns)
+ *  18:00 the new breakdown (every 3 days), otherwise the idea of the day */
 export async function runSocial() {
 	if (!socialReady()) return;
 	const b = brussels();
@@ -500,6 +549,6 @@ export async function runSocial() {
 			const odd = Number(b.day.slice(-2)) % 2 === 1;
 			return (odd ? await risingPost(b.day) : await nichePost(b.day)) ?? (odd ? await nichePost(b.day) : await risingPost(b.day));
 		});
-	if (b.hour >= 12) await once('social-idea', b.day, async () => { const p = await ideaPost(); return p?.key === `idea-${new Date().toISOString().slice(0, 10)}` ? p : null; });
+	if (b.hour >= 12) await once('social-idea', b.day, async () => (await tipPost(b.day)) ?? (async () => { const p = await ideaPost(); return p?.key === `idea-${new Date().toISOString().slice(0, 10)}` ? p : null; })());
 	if (b.hour >= 18) await once('social-pm', b.day, eveningPost);
 }
