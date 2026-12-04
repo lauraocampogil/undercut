@@ -5,7 +5,7 @@
 //  · the market (Mondays 10:00 Brussels): a carousel of the App Store's week
 // Slides are HTML pages photographed by the server's Chromium (already in the Docker image): no new package, no AI.
 // Every figure comes from Undercut's data; revenue figures that are estimates say so.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromePath, CHROME_ARGS, inChromeQueue } from './chrome.ts';
 import { readMeta, writeMeta, cardsOf } from './public.ts';
@@ -92,6 +92,52 @@ export async function publish(post: Post) {
 	});
 	await api('/posts', { method: 'POST', body: JSON.stringify({ type: 'now', date: new Date().toISOString(), shortLink: false, tags: [], posts }) });
 	return { channels: chans.map((c) => c.kind), slides: imgs.length };
+}
+
+// ── The promo video (one click in /admin/social) ────────────────────────────────────────────────────────────────
+// The 30-second promo lives in static/promo/. It goes out once on Instagram (reel), TikTok (inbox draft, like the
+// other posts) and YouTube (vertical = a Short). X stays by hand (the X API no longer works with Postiz).
+export const PROMO = {
+	file: 'undercut-promo-9x16.mp4',
+	title: 'Undercut: see what users hate, build what they want',
+	caption: [
+		'You want to build an app. But what will people actually pay for?',
+		'',
+		'The answer is in the bad reviews. Undercut reads them for you: real apps taken apart every 3 days, what their users hate, the gap no one fills, and where the money moves on the App Store.',
+		'',
+		'Stop guessing. Build what they want. Link in bio.',
+		'',
+		'#buildinpublic #indiehackers #startupideas #appbusiness #solofounder'
+	].join('\n'),
+	youtube: 'Undercut reads the bad reviews of apps and their competitors. Every 3 days a real app is taken apart: how it makes money, how it grows, what its users hate and the gap no one fills yet. Plus where the money moves on the App Store, every day. Revenue figures are Undercut estimates.\n\nhttps://getundercut.app\n\n#shorts #buildinpublic #indiehackers'
+};
+function promoFile(): Buffer {
+	// dev: static/; the built server (adapter-node): build/client/
+	for (const dir of ['static', join('build', 'client'), 'client']) {
+		const f = join(process.cwd(), dir, 'promo', PROMO.file);
+		if (existsSync(f)) return readFileSync(f);
+	}
+	throw new Error(`static/promo/${PROMO.file} not found on the server`);
+}
+export async function publishPromo() {
+	const all = await api<RawIntegration[] | { integrations: RawIntegration[] }>('/integrations');
+	const rows = Array.isArray(all) ? all : (all.integrations ?? []);
+	const yt = rows.find((i) => (i.identifier ?? i.providerIdentifier) === 'youtube' && !i.disabled && (env.POSTIZ_YOUTUBE ? i.id === env.POSTIZ_YOUTUBE : /undercut/i.test(`${i.name ?? ''} ${i.profile ?? ''}`)));
+	const chans = (await channels()).filter((c) => c.kind !== 'x');
+	if (!chans.length && !yt) throw new Error('No Undercut channel in Postiz.');
+	const fd = new FormData();
+	fd.append('file', new Blob([new Uint8Array(promoFile())], { type: 'video/mp4' }), PROMO.file);
+	const r = await api<{ id: string; path: string }>('/upload', { method: 'POST', body: fd });
+	const mp4 = [{ id: r.id, path: r.path }];
+	const posts: object[] = chans.map((c) =>
+		c.kind === 'instagram'
+			? { integration: { id: c.id }, value: [{ content: PROMO.caption, image: mp4 }], settings: { __type: c.type, post_type: 'post', collaborators: [] } }
+			: { integration: { id: c.id }, value: [{ content: PROMO.caption, image: mp4 }], settings: { __type: 'tiktok', title: PROMO.title.slice(0, 90), privacy_level: 'PUBLIC_TO_EVERYONE', duet: false, stitch: false, comment: true, autoAddMusic: 'no', brand_content_toggle: false, brand_organic_toggle: false, content_posting_method: env.TIKTOK_DIRECT === '1' ? 'DIRECT_POST' : 'UPLOAD' } }
+	);
+	if (yt) posts.push({ integration: { id: yt.id }, value: [{ content: PROMO.youtube, image: mp4 }], settings: { __type: 'youtube', title: PROMO.title, type: 'public', selfDeclaredMadeForKids: 'no', tags: ['buildinpublic', 'indiehackers', 'startup', 'appideas'].map((t) => ({ value: t, label: t })) } });
+	await api('/posts', { method: 'POST', body: JSON.stringify({ type: 'now', date: new Date().toISOString(), shortLink: false, tags: [], posts }) });
+	await writeMeta('social-promo-sent', new Date().toISOString()).catch(() => null);
+	return { channels: [...chans.map((c) => c.kind), ...(yt ? ['youtube'] : [])] };
 }
 
 // ── Slides ─────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -7,7 +7,7 @@
 	const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 	const dayName = (day: string, weekday: number) => `${DAYS[weekday]} ${Number(day.slice(8))} de ${new Date(`${day}T12:00:00`).toLocaleString('es', { month: 'long' })}`;
 	const chans = $derived(Array.isArray(data.channels) ? data.channels : []);
-	const NAMES: Record<string, string> = { x: 'X', instagram: 'Instagram', tiktok: 'TikTok' };
+	const NAMES: Record<string, string> = { x: 'X', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
 	// the X post of the day = the idea of the day (12:00)
 	const xSlot = $derived(data.slots.find((s) => s.kind === 'idea' && s.post) ?? data.slots.find((s) => s.post));
 	let open = $state<string>('');
@@ -78,6 +78,19 @@
 			<p class="flex items-start gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-sm font-semibold text-white">2</span><span><b>TikTok: publica los borradores.</b> A las 9:00, 12:00 y 18:00 te llega un aviso de TikTok. Abre la app → el aviso (o Perfil → Borradores) → <b>Publicar</b>.</span></p>
 			<p class="flex items-start gap-3 text-muted"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-good-bg text-good"><Icon name="check" size={15} /></span><span>Instagram: nada, sale solo.</span></p>
 		</div>
+	</section>
+
+	<!-- ============ the promo video: one click ============ -->
+	<section class="card flex flex-col gap-4 p-6">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h2 class="text-xl font-semibold">Vídeo promo</h2>
+			{#if data.promoSent}<span class="rounded-full bg-good-bg px-3 py-1 text-xs font-medium text-good">Enviado el {new Date(data.promoSent).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span>{/if}
+		</div>
+		<video src="/promo/undercut-promo-9x16.mp4" controls playsinline class="w-48 rounded-xl border border-line"></video>
+		<p class="text-sm text-ink-2">Un clic: sale en <b>Instagram</b> (reel) y <b>YouTube</b> (Short), y llega a tus <b>borradores de TikTok</b>. X, a mano: <a class="underline" href="/promo/undercut-promo-16x9.mp4" download>descarga la versión horizontal</a> y súbela.</p>
+		<form method="POST" action="?/promo" use:enhance={() => { busy = 'promo'; return async ({ update }) => { await update({ reset: false }); busy = ''; }; }}>
+			<button class="btn btn-primary" disabled={!data.ready || busy !== ''}>{busy === 'promo' ? 'Subiendo el vídeo…' : data.promoSent ? 'Publicarlo otra vez' : 'Publicar el vídeo ahora'}</button>
+		</form>
 	</section>
 
 	<!-- ============ today, hour by hour ============ -->

@@ -1,6 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { isOwnerAdmin } from '#lib/server/access.ts';
-import { breakdownPost, channels, forX, ideaPost, marketPost, nichePost, publish, risingPost, socialReady, type Post } from '#lib/server/social.ts';
+import { breakdownPost, channels, forX, ideaPost, marketPost, nichePost, publish, publishPromo, risingPost, socialReady, type Post } from '#lib/server/social.ts';
 import { brussels } from '#lib/server/marketing.ts';
 import { readMeta } from '#lib/server/public.ts';
 
@@ -42,10 +42,22 @@ export const load = async ({ locals }) => {
 		const d = brussels(new Date(Date.now() + i * 864e5));
 		next.push({ day: d.day, weekday: d.weekday, posts: [`9:00 · ${NAME[morning(d.day, d.weekday)]}`, `12:00 · ${NAME.idea}`, `18:00 · ${NAME.breakdown}`] });
 	}
-	return { ready, channels: chans, day: b.day, weekday: b.weekday, hour: b.hour, slots, next };
+	const promoSent = await readMeta<string>('social-promo-sent', '').catch(() => '');
+	return { ready, channels: chans, day: b.day, weekday: b.weekday, hour: b.hour, slots, next, promoSent };
 };
 
 export const actions = {
+	// the promo video, once, on Instagram + TikTok (draft) + YouTube (Short)
+	promo: async ({ locals }) => {
+		if (!isOwnerAdmin(locals)) error(403);
+		if (!socialReady()) return fail(400, { error: 'Postiz no está conectado.' });
+		try {
+			const r = await publishPromo();
+			return { ok: 'promo', sent: r.channels };
+		} catch (e) {
+			return fail(500, { error: (e as Error).message });
+		}
+	},
 	publish: async ({ request, locals }) => {
 		if (!isOwnerAdmin(locals)) error(403);
 		if (!socialReady()) return fail(400, { error: 'Postiz no está conectado.' });
