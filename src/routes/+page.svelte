@@ -232,7 +232,17 @@
 					<ul class="flex flex-col gap-3 text-[15px]">
 						{#each L.pricing.perks as perk}<li class="flex gap-3"><span class="text-[#ffd76a]">✓</span>{perk}</li>{/each}
 					</ul>
-					<a href={unlock} class="mt-auto self-start rounded-full bg-[#ffd76a] px-6 py-3 text-sm font-medium text-black hover:bg-[#ffcd47]">{wl ? w.cta : L.pricing.cta}</a>
+					{#if data.lifetimeLeft > 0 && !data.full}
+						{@const F = ({ en: { tag: 'Founding offer', price: '€99 once', life: 'lifetime access, no subscription', left: (n: number) => `${n} of 50 seats left`, cta: 'Get lifetime access', or: 'or' }, fr: { tag: 'Offre fondateur', price: '99 € une fois', life: 'accès à vie, sans abonnement', left: (n: number) => `${n} places sur 50`, cta: 'Accès à vie', or: 'ou' }, es: { tag: 'Oferta de fundador', price: '99 € una vez', life: 'acceso de por vida, sin suscripción', left: (n: number) => `quedan ${n} de 50 plazas`, cta: 'Acceso de por vida', or: 'o' } } as const)[data.lang as 'en' | 'fr' | 'es']}
+						<div class="mt-auto flex flex-col gap-3 rounded-2xl bg-white/[0.06] p-5">
+							<p class="text-xs font-semibold tracking-wide text-[#ffd76a] uppercase">{F.tag} · {F.left(data.lifetimeLeft)}</p>
+							<p><span class="text-3xl font-semibold">{F.price}</span> <span class="text-white/60">· {F.life}</span></p>
+							<a href="/lifetime" rel="nofollow" data-sveltekit-reload class="self-start rounded-full bg-[#ffd76a] px-6 py-3 text-sm font-medium text-black hover:bg-[#ffcd47]">{F.cta}</a>
+						</div>
+						<a href={unlock} class="self-start text-sm text-white/60 underline hover:text-white">{F.or} {wl ? w.cta : L.pricing.cta} · {amount}/{({ en: 'month', fr: 'mois', es: 'mes' } as const)[data.lang as 'en' | 'fr' | 'es']}</a>
+					{:else}
+						<a href={unlock} class="mt-auto self-start rounded-full bg-[#ffd76a] px-6 py-3 text-sm font-medium text-black hover:bg-[#ffcd47]">{wl ? w.cta : L.pricing.cta}</a>
+					{/if}
 				</div>
 			</div>
 		</section>

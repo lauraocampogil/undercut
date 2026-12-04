@@ -14,7 +14,7 @@ import { listProducts } from '#lib/server/public.ts';
 void listProducts().catch(() => null);
 
 // Two domains, one app: the marketing site (SITE_URL, e.g. getundercut.app) and the app (PUBLIC_BASE_URL, e.g. app.getundercut.app).
-const MARKETING = /^\/($|p|blog|(fr|es)\/blog|launches|waitlist|sitemap\.xml|llms\.txt|pricing|privacy|terms|dpa|unsubscribe)(\/|$)/;
+const MARKETING = /^\/($|p|blog|(fr|es)\/blog|lifetime|launches|waitlist|sitemap\.xml|llms\.txt|pricing|privacy|terms|dpa|unsubscribe)(\/|$)/;
 const hostOf = (u?: string) => {
 	try {
 		return u ? new URL(u).host : '';

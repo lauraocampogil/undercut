@@ -21,6 +21,8 @@ async function runEmails(base: string) {
 	await sendMarketEmail().catch((e) => console.warn('[market email]', (e as Error).message));
 	// the social posts (Instagram, TikTok, X through Postiz): market on Mondays 10:00, idea 12:00, new breakdown 18:00
 	await import('./social.ts').then((m) => m.runSocial()).catch((e) => console.warn('[social]', (e as Error).message));
+	// 20 founders to contact, every morning, in Laura's Notion (she sends the messages herself)
+	await import('./outreach.ts').then((m) => m.runOutreach()).catch((e) => console.warn('[outreach]', (e as Error).message));
 	if (!dbOn()) return runFor(base);
 	for (const ws of await allWorkspaces()) {
 		try {

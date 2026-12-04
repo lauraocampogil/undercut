@@ -23,10 +23,12 @@ export const load = async ({ locals, url, cookies, request }) => {
 		.map((r) => ({ slug: r.slug, name: r.app.name, icon: r.app.icon, at: r.updatedAt }));
 	const waitlist = env.WAITLIST === 'on';
 	const { doors } = await import('#lib/server/doors.ts');
-	const [d, b, seats, launches] = await Promise.all([doors().catch(() => null), board().catch(() => null), waitlist ? seatsLeft().catch(() => null) : null, topOfWeek(lang).catch(() => [])]);
+	const { seatsLeft: lifetimeSeats, lifetimeReady } = await import('#lib/server/lifetime.ts');
+	const [d, b, seats, launches, lifetimeLeft] = await Promise.all([doors().catch(() => null), board().catch(() => null), waitlist ? seatsLeft().catch(() => null) : null, topOfWeek(lang).catch(() => []), lifetimeReady() ? lifetimeSeats().catch(() => 0) : 0]);
 	return {
 		lang,
 		launches,
+		lifetimeLeft,
 		board: b ? { total: all.length, hasMoves: b.hasMoves, loved: b.loved.slice(0, 20), complained: b.complained.slice(0, 20) } : null,
 		recent,
 		seats,

@@ -91,7 +91,31 @@ export async function publish(post: Post) {
 		};
 	});
 	await api('/posts', { method: 'POST', body: JSON.stringify({ type: 'now', date: new Date().toISOString(), shortLink: false, tags: [], posts }) });
+	await toNotion(post, imgs.map((i) => i.path));
 	return { channels: chans.map((c) => c.kind), slides: imgs.length };
+}
+
+
+// ── Notion: every post also lands in Laura's "Undercut · Marketing" page, to copy from the phone ─────────────────
+const absolute = (path: string) => (/^https?:/.test(path) ? path : `${base().replace(/\/api\/public\/v1$/, '')}${path.startsWith('/') ? '' : '/'}${path}`);
+/** The sound suggested for a post (the list is kept in meta "social-sounds": [{kind, sound}]), one a day in turn. */
+async function soundFor(key: string) {
+	const list = await readMeta<{ kind?: string; sound: string }[]>('social-sounds', []).catch(() => []);
+	const kind = key.split('-')[0];
+	const pool = list.filter((x) => !x.kind || x.kind === kind);
+	if (pool.length) return pool[Number(brussels().day.replace(/-/g, '')) % pool.length].sound;
+	// no API can pick a trending sound for a photo post: it is added by hand when the TikTok draft is published
+	return 'TikTok: al publicar el borrador, pulsa «Añadir sonido» → «Tendencias» y elige uno de los 3 primeros (volumen bajo, que se lea el texto).';
+}
+export async function toNotion(post: Post, images: string[], failed?: string) {
+	try {
+		const { notionPost, notionReady } = await import('./notion.ts');
+		if (!notionReady()) return;
+		const b = brussels();
+		await notionPost({ key: post.key, title: post.title, caption: post.caption, x: forX(post).text, images: images.map(absolute), day: b.day, hour: b.hour, sound: await soundFor(post.key), failed });
+	} catch (e) {
+		console.warn('[notion]', (e as Error).message);
+	}
 }
 
 // ── The promo video (one click in /admin/social) ────────────────────────────────────────────────────────────────
@@ -137,6 +161,7 @@ export async function publishPromo() {
 	if (yt) posts.push({ integration: { id: yt.id }, value: [{ content: PROMO.youtube, image: mp4 }], settings: { __type: 'youtube', title: PROMO.title, type: 'public', selfDeclaredMadeForKids: 'no', tags: ['buildinpublic', 'indiehackers', 'startup', 'appideas'].map((t) => ({ value: t, label: t })) } });
 	await api('/posts', { method: 'POST', body: JSON.stringify({ type: 'now', date: new Date().toISOString(), shortLink: false, tags: [], posts }) });
 	await writeMeta('social-promo-sent', new Date().toISOString()).catch(() => null);
+	await toNotion({ key: 'promo-video', title: PROMO.title, caption: PROMO.caption, thread: ['You want to build an app. But what will people actually pay for?\n\nThe answer is in the bad reviews.\n\nUndercut takes real apps apart, shows what their users hate and the gap no one fills.'], slides: [] }, []);
 	return { channels: [...chans.map((c) => c.kind), ...(yt ? ['youtube'] : [])] };
 }
 
@@ -280,14 +305,14 @@ export async function ideaPost(): Promise<Post | null> {
 	const q = d.quotes.find((x) => x.text.length > 30 && x.text.length < 220) ?? d.quotes[0];
 	const apps = d.apps.slice(0, 4);
 	const parts = [
-		{ html: `<div class="kicker">Startup idea of the day</div><h1>${esc(cut(t.title, 90))}</h1><p class="muted">${esc(cut(t.oneLiner, 150))}</p>` },
+		{ html: `<div class="kicker">Startup idea of the day</div><h1>${s.demand.toLocaleString('en')} bad reviews are begging for this app</h1><p class="muted">${esc(cut(t.title, 90))}: ${esc(cut(t.oneLiner, 120))}</p>` },
 		{
 			html: `<h2>What users write in the reviews</h2><div class="grid"><div class="card"><div class="big">${s.demand.toLocaleString('en')}</div><p class="muted" style="font-size:28px;margin-top:10px">reviews ask for it</p></div><div class="card"><div class="big">${s.failing}/${s.of}</div><p class="muted" style="font-size:28px;margin-top:10px">apps fail at it</p></div></div>${q ? `<div class="card"><p style="font-size:33px">“${esc(cut(q.text, 200))}”</p><p class="muted" style="font-size:26px;margin-top:14px">${'★'.repeat(Math.max(1, Math.min(5, q.stars)))} · ${esc(q.app)}</p></div>` : ''}${apps.length ? `<div style="display:flex;gap:16px">${apps.map((a) => (a.icon ? `<img src="${esc(a.icon)}" style="width:64px;height:64px;border-radius:16px">` : '')).join('')}</div>` : ''}`
 		},
 		{ html: `<h2>Build this first</h2><div class="card" style="display:flex;flex-direction:column;gap:30px">${points(t.build.slice(0, 3), 110)}</div><p class="muted" style="font-size:30px">${esc(sentences(t.whyNow, 160))}</p>` },
 		{ dark: true, html: `<h1>A new idea every day, with the reviews that prove it.</h1><p>${esc(LINK())}</p>` }
 	];
-	const caption = [`Startup idea of the day: ${t.title}`, '', t.oneLiner, '', `${s.demand.toLocaleString('en')} reviews ask for it, and ${s.failing} of ${s.of} apps fail at it.`, '', 'Build first:', ...t.build.slice(0, 3).map((b, i) => `${i + 1}. ${b}`), '', `The full idea and the reviews behind it: ${LINK()} (link in bio)`, '', TAGS].join('\n');
+	const caption = [`${s.demand.toLocaleString('en')} bad reviews are begging for this app: ${t.title}`, '', t.oneLiner, '', `${s.demand.toLocaleString('en')} reviews ask for it, and ${s.failing} of ${s.of} apps fail at it.`, '', 'Build first:', ...t.build.slice(0, 3).map((b, i) => `${i + 1}. ${b}`), '', `The full idea and the reviews behind it: ${LINK()} (link in bio)`, '', TAGS].join('\n');
 	const thread = [cut(`Startup idea of the day: ${t.title}\n\n${t.oneLiner}\n\n${s.demand.toLocaleString('en')} reviews ask for it. ${s.failing} of ${s.of} apps fail at it.`, 275), cut(`Build first:\n${t.build.slice(0, 3).map((b, i) => `${i + 1}. ${b}`).join('\n')}`, 275), `The full idea and the reviews behind it: ${siteUrl()}`];
 	return { key: `idea-${d.date}`, title: cut(t.title, 90), caption, thread, slides: deck(parts) };
 }
@@ -391,7 +416,7 @@ export async function risingPost(day: string): Promise<Post | null> {
 		f?.updated && `<div class="row"><div class="n">↻</div><div class="pt">Last update ${esc(since(f.updated))}</div></div>`
 	].filter(Boolean).join('');
 	const parts: { html: string; dark?: boolean }[] = [
-		{ html: `<img class="icon" src="${esc(a.icon)}"><div class="kicker">Climbing the App Store · ${esc(g(a.genre))}</div><h1>${esc(cut(a.name, 40))}</h1>${w.does ? `<p class="muted">${esc(w.does)}</p>` : ''}<div><span class="chip">${esc(move)} in ${esc(g(a.genre))}</span></div>` },
+		{ html: `<img class="icon" src="${esc(a.icon)}"><div class="kicker">${esc(cut(a.name, 40))} · climbing the App Store</div><h1>This app makes ${rev} a month.</h1>${w.does ? `<p class="muted">${esc(cut(w.does, 110))}</p>` : ''}<div><span class="chip">${esc(move)} in ${esc(g(a.genre))}</span> <span class="chip amber">Undercut estimate</span></div>` },
 		{ html: `<h2>What it makes</h2><div class="card"><div class="big">${rev}</div><p class="muted" style="font-size:28px;margin-top:10px">a month in the US · Undercut estimate</p></div>${facts ? `<div class="card" style="display:flex;flex-direction:column;gap:24px">${facts}</div>` : ''}` },
 		...(rivals.length ? [{ html: `<h2>Who it competes with</h2>${rivals.map((r) => `<div class="card app">${r.icon ? `<img src="${esc(r.icon)}">` : ''}<span style="flex:1">${esc(cut(r.name, 28))}<br><span class="muted" style="font-size:26px;font-weight:600">${usd(r.low)}–${usd(r.high)}/mo${r.rating ? ` · ${r.rating}★` : ''}</span></span><span class="muted" style="font-size:26px">#${r.rank}</span></div>`).join('')}${niche ? `<p class="muted" style="font-size:28px">${esc(niche.name.en)}: ${niche.count} apps, ${usd(niche.low)}–${usd(niche.high)} a month together.</p>` : ''}` }] : []),
 		showLink
@@ -399,7 +424,7 @@ export async function risingPost(day: string): Promise<Post | null> {
 			: { dark: true, html: `<div class="kicker">The takeaway</div><h1>${niche?.label === 'beatable' ? 'A niche where the leader can be beaten.' : niche ? `${niche.count} apps share this money.` : 'Climbing fast in a paying category.'}</h1><p class="muted">${niche?.why?.rating ? `The leader is rated ${niche.why.rating}★: users would switch for better.` : 'Look at its 1–2★ reviews before you build a rival.'}</p>` }
 	];
 	const caption = [
-		`${a.name} is climbing the App Store: ${move} in ${g(a.genre)}.`,
+		`This app makes about ${rev} a month, and it is climbing the App Store: ${a.name}, ${move} in ${g(a.genre)}.`,
 		...(w.does ? ['', w.does] : []),
 		'',
 		`It makes about ${rev} a month in the US (Undercut estimate).${model ? ` ${model}.` : ''}${f?.seller ? ` Made by ${f.seller}${year ? ` (${year})` : ''}.` : ''}`,
@@ -423,12 +448,12 @@ export async function nichePost(day: string): Promise<Post | null> {
 	const n = list[Number(day.replace(/-/g, '')) % Math.min(list.length, 10)];
 	const apps = n.apps.map((id) => m.apps[id]).filter(Boolean).slice(0, 4);
 	const parts = [
-		{ html: `<div class="kicker">A niche you could enter · ${esc(g(n.genre))}</div><h1>${esc(n.name.en)}</h1><div><span class="chip">${usd(n.low)}–${usd(n.high)} a month</span></div><p class="muted">Undercut estimate, US App Store</p>` },
+		{ html: `<div class="kicker">${esc(n.name.en)} · ${esc(g(n.genre))}</div><h1>${n.count} apps quietly share ${usd(n.low)}–${usd(n.high)} a month. The leader can be beaten.</h1><p class="muted">Undercut estimate, US App Store</p>` },
 		{ html: `<h2>Who is in it</h2>${apps.map((a) => `<div class="card app">${a.icon ? `<img src="${esc(a.icon)}">` : ''}<span style="flex:1">${esc(cut(a.name, 30))}<br><span class="muted" style="font-size:26px;font-weight:600">${usd(a.low)}–${usd(a.high)}/mo${a.rating ? ` · ${a.rating}★` : ''}</span></span></div>`).join('')}` },
 		{ html: `<h2>Why it is open</h2><div class="card" style="display:flex;flex-direction:column;gap:26px">${points([n.why?.rating ? `The leader is rated ${n.why.rating}★: users want something better.` : 'The leader does not dominate the money.', n.why?.year ? `The leader launched in ${n.why.year}.` : `${n.count} apps share the market.`, 'Read their bad reviews to see what to build.'])}</div>` },
 		linkDay(day) ? { dark: true, html: `<h1>Find the gap in any niche.</h1><p>${esc(LINK())}</p>` } : { dark: true, html: `<div class="kicker">How to enter it</div><h1>Read the leader’s 1–2★ reviews. Build what they ask for.</h1><p class="muted">That is how most small apps take a niche.</p>` }
 	];
-	const caption = [`A niche you could enter: ${n.name.en} (${g(n.genre)})`, '', `${n.count} apps share ${usd(n.low)}–${usd(n.high)} a month in the US (Undercut estimate).${n.why?.rating ? ` The leader is rated ${n.why.rating}★.` : ''}`, '', linkDay(day) ? `See every niche and its gaps: ${LINK()} (link in bio)` : 'Which app in this niche would you beat first?', '', TAGS].join('\n');
+	const caption = [`${n.count} apps quietly share ${usd(n.low)}–${usd(n.high)} a month in ${n.name.en.toLowerCase()} (${g(n.genre)}). The leader can be beaten.`, '', `${n.count} apps share ${usd(n.low)}–${usd(n.high)} a month in the US (Undercut estimate).${n.why?.rating ? ` The leader is rated ${n.why.rating}★.` : ''}`, '', linkDay(day) ? `See every niche and its gaps: ${LINK()} (link in bio)` : 'Which app in this niche would you beat first?', '', TAGS].join('\n');
 	const thread = [cut(`A niche you could enter: ${n.name.en}\n\n${n.count} apps share ${usd(n.low)}–${usd(n.high)}/month (Undercut estimate).${n.why?.rating ? ` Leader rated ${n.why.rating}★.` : ''}`, 275), `Every niche and its gaps: ${siteUrl()}`];
 	return { key: `niche-${day}`, title: cut(`Niche: ${n.name.en}`, 90), caption, thread, slides: deck(parts) };
 }
@@ -466,6 +491,7 @@ export async function runSocial() {
 		await publish(post).catch(async (e) => {
 			console.warn('[social]', meta, (e as Error).message);
 			await writeMeta(`${meta}-error`, { at: new Date().toISOString(), error: (e as Error).message }).catch(() => null);
+			await toNotion(post, [], (e as Error).message); // in Notion too, with its texts: Laura can post it by hand
 		});
 	};
 	if (b.hour >= 9)
