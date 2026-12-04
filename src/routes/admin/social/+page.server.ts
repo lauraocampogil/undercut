@@ -43,10 +43,20 @@ export const load = async ({ locals }) => {
 		next.push({ day: d.day, weekday: d.weekday, posts: [`9:00 · ${NAME[morning(d.day, d.weekday)]}`, `12:00 · ${NAME.idea}`, `18:00 · ${NAME.breakdown}`] });
 	}
 	const promoSent = await readMeta<string>('social-promo-sent', '').catch(() => '');
-	return { ready, channels: chans, day: b.day, weekday: b.weekday, hour: b.hour, slots, next, promoSent };
+	const { todaysLeads } = await import('#lib/server/outreach.ts');
+	const leads = await todaysLeads();
+	const outreach = { emails: leads.filter((l) => l.where === 'Email' && !l.sent).length, sent: leads.filter((l) => l.sent).length, byHand: leads.filter((l) => l.where !== 'Email').length };
+	return { ready, channels: chans, day: b.day, weekday: b.weekday, hour: b.hour, slots, next, promoSent, outreach };
 };
 
 export const actions = {
+	// the button of the day: today's outreach emails go out (X messages stay by hand, in Notion)
+	today: async ({ locals }) => {
+		if (!isOwnerAdmin(locals)) error(403);
+		const { sendOutreachEmails } = await import('#lib/server/outreach.ts');
+		const r = await sendOutreachEmails();
+		return { ok: 'today', sentEmails: r.sent, sent: [] };
+	},
 	// the promo video, once, on Instagram + TikTok (draft) + YouTube (Short)
 	promo: async ({ locals }) => {
 		if (!isOwnerAdmin(locals)) error(403);

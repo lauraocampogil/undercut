@@ -56,7 +56,17 @@
 	</header>
 
 	{#if form?.error}<p class="rounded-2xl bg-bad-bg px-4 py-3 text-sm text-bad">{form.error}</p>{/if}
-	{#if form?.ok}<p class="rounded-2xl bg-good-bg px-4 py-3 text-sm text-good">Publicado en {form.sent.map((s: string) => NAMES[s]).join(', ')}.</p>{/if}
+	{#if form?.ok && form.ok !== 'today'}<p class="rounded-2xl bg-good-bg px-4 py-3 text-sm text-good">Publicado en {form.sent.map((s: string) => NAMES[s]).join(', ')}.</p>{/if}
+
+	<!-- ============ the button of the day ============ -->
+	<section class="card flex flex-col gap-3 p-6">
+		<h2 class="text-xl font-semibold">Botón del día</h2>
+		{#if form?.ok === 'today'}<p class="rounded-xl bg-good-bg px-3 py-2 text-sm text-good">{form.sentEmails} emails enviados.</p>{/if}
+		<p class="text-sm text-ink-2">Hoy: <b>{data.outreach.emails}</b> emails a founders listos para enviar{data.outreach.sent ? ` (${data.outreach.sent} ya enviados)` : ''}. {#if data.outreach.byHand}{data.outreach.byHand} founders solo tienen X o web: están en Notion → Outreach, para escribirles a mano.{/if}</p>
+		<form method="POST" action="?/today" use:enhance={() => { busy = 'today'; return async ({ update }) => { await update({ reset: false }); busy = ''; }; }}>
+			<button class="btn btn-primary" disabled={busy !== '' || !data.outreach.emails}>{busy === 'today' ? 'Enviando…' : `Enviar los ${data.outreach.emails} emails de hoy`}</button>
+		</form>
+	</section>
 
 	<!-- ============ what Laura does today: only 2 things ============ -->
 	<section class="card flex flex-col gap-5 p-6">

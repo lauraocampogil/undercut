@@ -5,7 +5,7 @@
 import { readMeta, writeMeta } from './public.ts';
 import { brussels } from './marketing.ts';
 
-type Lead = { app: string; founder: string; contact: string; where: 'X' | 'Email' | 'Web'; message: string; why: string };
+type Lead = { app: string; founder: string; contact: string; where: 'X' | 'Email' | 'Web'; message: string; why: string; email?: string | null; sent?: string };
 const PER_DAY = 20;
 
 async function search(term: string) {
@@ -62,13 +62,14 @@ export async function runOutreach() {
 			if (seen.has(a.trackId) || !a.sellerUrl || n < 15 || n > 3000) continue;
 			seen.add(a.trackId);
 			const c = await contactsOf(a.sellerUrl);
-			const where: Lead['where'] = c.x ? 'X' : c.mail ? 'Email' : 'Web';
+			const where: Lead['where'] = c.mail ? 'Email' : c.x ? 'X' : 'Web';
 			const stars = a.averageUserRating ? `${a.averageUserRating.toFixed(1)}★ from ${n.toLocaleString('en')} ratings` : '';
 			const name = first(a.sellerName);
 			leads.push({
 				app: a.trackName,
 				founder: `${a.sellerName}${c.x ? ` · @${c.x}` : ''}${c.mail ? ` · ${c.mail}` : ''}`,
-				contact: c.x ? `https://x.com/${c.x}` : c.mail ? `mailto:${c.mail}` : a.sellerUrl,
+				contact: c.mail ? `mailto:${c.mail}` : c.x ? `https://x.com/${c.x}` : a.sellerUrl,
+				email: c.mail,
 				where,
 				message: message(a.trackName, name, where, stars),
 				why: `${a.primaryGenreName ?? ''} · ${stars}${a.releaseDate ? ` · since ${a.releaseDate.slice(0, 4)}` : ''} · ${a.trackViewUrl}`
@@ -76,6 +77,34 @@ export async function runOutreach() {
 		}
 	}
 	await writeMeta('outreach-seen', [...seen].slice(-5000));
+	await writeMeta(`outreach-${b.day}`, leads);
 	for (const l of leads) await notionLead({ ...l, day: b.day }).catch((e) => console.warn('[outreach]', (e as Error).message));
 	return leads.length;
+}
+
+// ── One button: today's emails go out (from Laura's address, with an unsubscribe link). X messages stay by hand. ──
+export const todaysLeads = async () => readMeta<Lead[]>(`outreach-${brussels().day}`, []).catch(() => [] as Lead[]);
+export async function sendOutreachEmails() {
+	const { sendEmail } = await import('./email.ts');
+	const { unsubscribeLink } = await import('./mails.ts');
+	const day = brussels().day;
+	const leads = await todaysLeads();
+	const optout = new Set(await readMeta<string[]>('outreach-optout', []).catch(() => []));
+	const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+	let sent = 0;
+	for (const l of leads) {
+		if (l.where !== 'Email' || !l.email || l.sent || optout.has(l.email.toLowerCase())) continue;
+		const [first, ...rest] = l.message.split('\n');
+		const subject = first.replace(/^Subject:\s*/, '');
+		const body = rest.join('\n').trim();
+		const link = unsubscribeLink(l.email);
+		const html = `<div style="font-family:-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.6;color:#111;max-width:560px">${esc(body).replace(/\n/g, '<br>')}<p style="margin-top:28px;font-size:12px;color:#888">Not interested? <a href="${link}" style="color:#888">Don't write to me again</a>.</p></div>`;
+		if (await sendEmail(l.email, subject, html, link)) {
+			l.sent = new Date().toISOString();
+			sent++;
+			await new Promise((r) => setTimeout(r, 1500)); // gently: one email every 1.5 s
+		}
+	}
+	await writeMeta(`outreach-${day}`, leads);
+	return { sent, byHand: leads.filter((l) => l.where !== 'Email').length };
 }
